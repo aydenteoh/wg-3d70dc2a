@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<title>Waterford Greens</title>
+<meta name="claude:search" content="A pocket green-reading app for an 18-hole golf course. It finds which hole you are on from your phone's location, shows your position as a dot on the green's slope map, and lets you pin the hole and your ball to draw a predicted putt line with an aim point. Dark yardage-book look with a scorecard strip of hole buttons.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, one-handed mid-round, readable in sun
+   IDEA a yardage book page that knows where you are: green map, your dot, the putt line drawn on it
+   PICTURE the green's slope map filling the screen, with hole flag, ball and curved putt line overlaid
+   COLOUR night-fairway #0b1a12, white ink, flag yellow #ffd23f for actions and the putt line, sky blue for "you"
+   TYPE Barlow Condensed for numbers, Barlow for labels
+   LAYOUT header (hole, par, distances, GPS) / map / three big action buttons / 1-18 strip */
+:root{color-scheme:dark;--bg:#0b1a12;--panel:#12261a;--line:#2a4a35;--ink:#f4f7f2;--mute:#a3b8aa;--flag:#ffd23f;--you:#38b6ff;--ball:#ffffff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.35 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-width:760px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
+header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-area-inset-left,0px)) 6px max(14px,env(safe-area-inset-right,0px))}
+.hole{font:700 44px/1 "Barlow Condensed",sans-serif;min-width:1.2em}
+.par{font:700 20px/1 "Barlow Condensed",sans-serif;background:var(--flag);color:#13170d;border-radius:6px;padding:5px 8px 4px;white-space:nowrap}
+.dist{display:flex;gap:10px;font:700 22px/1 "Barlow Condensed",sans-serif;margin-left:auto;text-align:center}
+.dist span{display:block;font:600 12px/1.2 Barlow,sans-serif;color:var(--mute)}
+.gps{height:40px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:0 12px;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.gps i{width:9px;height:9px;border-radius:50%;background:#e5484d}
+.gps.ok i{background:#3fd64a}.gps.weak i{background:var(--flag)}
+.gps.follow{border-color:var(--you)}
+.view{position:relative;overflow:hidden;touch-action:none;background:#000}
+.content{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.content img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.content svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mk{cursor:grab}
+.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:none;pointer-events:none}
+.banner.on{display:block}
+.banner b{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
+.banner small{color:var(--mute);font-size:14px}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,26,18,.94);border:1px solid var(--flag);border-radius:999px;padding:8px 16px;font-size:15px;white-space:nowrap;display:none;pointer-events:none;max-width:94%}
+.toast.on{display:block}
+.lp{position:absolute;display:none;gap:6px;transform:translate(-50%,calc(-100% - 18px));background:rgba(11,26,18,.96);border:1px solid var(--flag);border-radius:12px;padding:6px;z-index:3}
+.lp.on{display:flex}
+.lp button{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;white-space:nowrap}
+.side{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
+.side button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(18,38,26,.88);font-size:20px;cursor:pointer}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 52px;gap:8px;padding:8px max(10px,env(safe-area-inset-left,0px)) 6px max(10px,env(safe-area-inset-right,0px));background:var(--panel);border-top:1px solid var(--line)}
+.act{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;line-height:1.05;text-align:left;padding:0 8px}
+.act em{font:700 22px/1 "Barlow Condensed",sans-serif;font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
+.act.set em{background:var(--flag);color:#13170d}
+.act.go{background:var(--flag);color:#13170d;border-color:var(--flag)}
+.act.go:disabled{background:var(--bg);color:var(--mute);border-color:var(--line)}
+.act.arm{outline:2px solid var(--flag);outline-offset:-2px}
+.more{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
+nav{background:var(--panel);padding:0 0 max(8px,env(safe-area-inset-bottom,0px))}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px max(10px,env(safe-area-inset-left,0px));scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 44px;height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font:700 21px/1 "Barlow Condensed",sans-serif;cursor:pointer;padding:0}
+.strip button[aria-current=true]{background:var(--flag);color:#13170d;border-color:var(--flag)}
+.strip button.here{box-shadow:inset 0 -4px 0 var(--you)}
+button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:760px;padding:18px 18px max(18px,env(safe-area-inset-bottom,0px))}
+.card h2{font:700 28px/1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.card label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{height:44px;min-width:48px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--flag);color:#13170d;border-color:var(--flag)}
+.card p{color:var(--mute);font-size:14px;margin:14px 0 0}
+.close{margin-top:16px;width:100%;height:48px;border-radius:10px;border:0;background:var(--flag);color:#13170d;font-weight:600;cursor:pointer}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+@media(max-width:380px){.hole{font-size:38px}.dist{font-size:19px;gap:7px}.act{font-size:14px;gap:5px}.act em{width:24px;height:24px;font-size:19px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hole" id="hn">1</div>
+    <div class="par" id="par">Par 4</div>
+    <div class="dist" id="dist" hidden><div><span>Front</span><b id="dF">–</b></div><div><span>Middle</span><b id="dC">–</b></div><div><span>Back</span><b id="dB">–</b></div></div>
+    <button class="gps" id="gps" style="margin-left:auto" aria-label="Location status. Tap to follow your position"><i></i><span id="gpsT">GPS off</span></button>
+  </header>
+  <div class="view" id="view">
+    <div class="loading" id="loading">Loading greens…</div>
+    <div class="content" id="content">
+      <img id="img" alt="Slope map of the green, viewed from the fairway">
+      <svg id="svg" viewBox="0 0 1300 1958" aria-hidden="true">
+        <g id="gPath"></g>
+        <g id="gYou"></g>
+        <g id="gHole"></g>
+        <g id="gBall"></g>
+      </svg>
+    </div>
+    <div class="banner" id="banner"><b id="bMain"></b><small id="bSub"></small></div>
+    <div class="toast" id="toast"></div>
+    <div class="lp" id="lp" role="menu"><button data-k="hole" role="menuitem">Hole here</button><button data-k="ball" role="menuitem">Ball here</button></div>
+    <div class="side">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="act" id="bHole"><em>1</em><span>Pin<br>hole</span></button>
+    <button class="act" id="bBall"><em>2</em><span>Pin<br>ball</span></button>
+    <button class="act go" id="bRead" disabled><span>Read<br>putt</span></button>
+    <button class="more" id="bMore" aria-label="Settings">⋯</button>
+  </div>
+  <nav aria-label="Holes"><div class="strip" id="strip"></div></nav>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+  <div class="card">
+    <h2>Settings</h2>
+    <label>Green speed (Stimp)</label>
+    <div class="seg" id="stimp"></div>
+    <label>Place pins using</label>
+    <div class="seg" id="mode"><button data-m="gps">My GPS position</button><button data-m="tap">Tap on the map</button></div>
+    <label>This hole</label>
+    <div class="seg"><button id="clr">Clear hole and ball pins</button><button id="rstDot">Reset my dot correction</button></div>
+    <p>Long-press anywhere on the map to drop the hole or ball there. Pins can always be dragged. If your blue dot is off, drag it to where you are standing: the app remembers that correction for this hole. Phone GPS is good to a few metres, so nudge the hole and ball pins to match what you see.</p>
+    <button class="close" id="sClose">Done</button>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const IW=1300,IH=1958,G=9.81,CUP=0.054;
+let DATA=null,cur=0,follow=true,fix=null,fixes=[],watchId=null,arming=null,result=null,firstFix=true;
+const store={get(k,d){try{const v=localStorage.getItem('wg2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wg2-'+k,JSON.stringify(v))}catch(e){}}};
+let pins=store.get('pins',{}),offs=store.get('offs',{}),stimp=store.get('stimp',10),mode=store.get('mode','gps');
+const view=$('view'),content=$('content'),img=$('img');
+
+/* ---------- geometry ---------- */
+const H=()=>DATA.holes[cur];
+const mPer=(lat)=>[111320*Math.cos(lat*Math.PI/180),110540];
+function toPx(h,lat,lon){
+  const [mx,my]=mPer(h.lat0),e=(lon-h.lon0)*mx,n=(lat-h.lat0)*my;
+  const vx=e-h.pc[0],vy=-n-h.pc[1],t=h.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  const o=offs[h.n]||[0,0];
+  return [h.cx+h.k*(vx*c-vy*s)+o[0],h.cy+h.k*(vx*s+vy*c)+o[1]];
+}
+function rawPx(h,lat,lon){const o=offs[h.n]||[0,0],p=toPx(h,lat,lon);return [p[0]-o[0],p[1]-o[1]]}
+function metres(a,b){const [mx,my]=mPer(a[0]);return Math.hypot((b[1]-a[1])*mx,(b[0]-a[0])*my)}
+function segDist(p,a,b){const [mx,my]=mPer(p[0]);const P=[0,0],A=[(a[1]-p[1])*mx,(a[0]-p[0])*my],B=[(b[1]-p[1])*mx,(b[0]-p[0])*my];
+  const dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy||1;let t=-(A[0]*dx+A[1]*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(A[0]+t*dx,A[1]+t*dy)}
+function holeDist(h,p){let d=1e9;for(let i=0;i<h.line.length-1;i++)d=Math.min(d,segDist(p,h.line[i],h.line[i+1]));for(const g of h.green)d=Math.min(d,metres(p,g));return d}
+function greenFCB(h,p){
+  const [mx,my]=mPer(p[0]),c=h.green.reduce((a,g)=>[a[0]+g[0]/h.green.length,a[1]+g[1]/h.green.length],[0,0]);
+  const C=[(c[1]-p[1])*mx,(c[0]-p[0])*my],L=Math.hypot(...C),u=[C[0]/L,C[1]/L];
+  let f=1e9,b=-1e9;const pts=h.green.map(g=>[(g[1]-p[1])*mx,(g[0]-p[0])*my]);
+  for(let i=0;i<pts.length;i++){const A=pts[i],B=pts[(i+1)%pts.length];for(let t=0;t<=1;t+=.1){const q=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];const al=q[0]*u[0]+q[1]*u[1],pe=Math.abs(q[0]*u[1]-q[1]*u[0]);if(pe<3){f=Math.min(f,al);b=Math.max(b,al)}}}
+  return {f:f<1e8?f:L,c:L,b:b>-1e8?b:L};
+}
+
+/* ---------- slope field ---------- */
+const fields={};
+function field(h){if(fields[h.n])return fields[h.n];const bin=atob(h.field.b64),a=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i)<<24>>24;return fields[h.n]={...h.field,a}}
+function slopeAt(F,x,y){ // px -> downhill slope vector in percent
+  const fx=(x-F.x0)/F.step,fy=(y-F.y0)/F.step,i=Math.floor(fx),j=Math.floor(fy);
+  if(i<0||j<0||i>=F.nx-1||j>=F.ny-1)return [0,0];
+  const tx=fx-i,ty=fy-j,g=(ii,jj,c)=>F.a[((jj*F.nx)+ii)*2+c]/10;
+  const v=c=>(g(i,j,c)*(1-tx)+g(i+1,j,c)*tx)*(1-ty)+(g(i,j+1,c)*(1-tx)+g(i+1,j+1,c)*tx)*ty;
+  return [v(0),v(1)];
+}
+
+/* ---------- putt physics ---------- */
+function decel(){const d=stimp*0.3048,v0=1.83;return v0*v0/(2*d)}
+function simulate(F,k,B,Hh,ang,v0,keep){
+  // metres in image frame (x right, y down)
+  const dec=decel(),dt=0.01,base=Math.atan2(Hh[1]-B[1],Hh[0]-B[0]);
+  let x=B[0],y=B[1],vx=Math.cos(base+ang)*v0,vy=Math.sin(base+ang)*v0;
+  let best=1e9,bx=0,by=0,after=0,path=keep?[[x,y]]:null,since=false;
+  for(let t=0;t<25;t+=dt){
+    const s=slopeAt(F,x*k,y*k),ax=5/7*G*s[0]/100,ay=5/7*G*s[1]/100,sp=Math.hypot(vx,vy);
+    if(sp<0.02){if(Math.hypot(ax,ay)<dec*0.9)break}
+    const fx=sp>1e-6?-dec*vx/sp:0,fy=sp>1e-6?-dec*vy/sp:0;
+    vx+=(ax+fx)*dt;vy+=(ay+fy)*dt;
+    if(sp>1e-6&&(vx*(vx-(ax+fx)*dt)+vy*(vy-(ay+fy)*dt))<0&&Math.hypot(ax,ay)<dec){vx=0;vy=0}
+    const nx=x+vx*dt,ny=y+vy*dt,step=Math.hypot(nx-x,ny-y);x=nx;y=ny;
+    const d=Math.hypot(x-Hh[0],y-Hh[1]);
+    if(d<best){best=d;bx=x;by=y;after=0;since=true}else if(since)after+=step;
+    if(keep&&((path.length&3)===0||true))path.push([x,y]);
+    if(x*k<-200||y*k<-200||x*k>IW+200||y*k>IH+200)break;
+  }
+  const d0=[Hh[0]-B[0],Hh[1]-B[1]],L=Math.hypot(...d0);
+  const lat=(d0[0]*(by-Hh[1])-d0[1]*(bx-Hh[0]))/L;
+  return {best,lat,after,path,end:[x,y]};
+}
+function speedFor(F,k,B,Hh,ang){
+  let lo=0.15,hi=9;
+  for(let i=0;i<24;i++){const m=(lo+hi)/2,r=simulate(F,k,B,Hh,ang,m,false);(r.after<0.4||r.best>0.6&&r.after<0.4)?lo=m:hi=m}
+  return hi;
+}
+function solve(h){
+  const F=field(h),k=h.k,P=pins[h.n],B=[P.ball[0]/k,P.ball[1]/k],Hh=[P.hole[0]/k,P.hole[1]/k];
+  const lat=a=>{const v=speedFor(F,k,B,Hh,a);return [simulate(F,k,B,Hh,a,v,false).lat,v]};
+  const R=Math.PI/180;let prev=null,cands=[];
+  for(let d=-40;d<=40;d+=1){const a=d*R,[l]=lat(a);if(prev&&Math.sign(prev[1])!==Math.sign(l))cands.push([prev[0],a]);prev=[a,l]}
+  let ang;
+  if(cands.length){cands.sort((p,q)=>Math.abs(p[0]+p[1])-Math.abs(q[0]+q[1]));let [a,b]=cands[0],la=lat(a)[0];
+    for(let i=0;i<16;i++){const m=(a+b)/2,lm=lat(m)[0];if(Math.sign(lm)===Math.sign(la)){a=m;la=lm}else b=m}ang=(a+b)/2}
+  else{let bestA=0,bl=1e9;for(let d=-40;d<=40;d+=.5){const l=Math.abs(lat(d*R)[0]);if(l<bl){bl=l;bestA=d*R}}ang=bestA}
+  const v=speedFor(F,k,B,Hh,ang),sim=simulate(F,k,B,Hh,ang,v,true);
+  const dist=Math.hypot(Hh[0]-B[0],Hh[1]-B[1]),base=Math.atan2(Hh[1]-B[1],Hh[0]-B[0]);
+  const aim=[B[0]+Math.cos(base+ang)*dist,B[1]+Math.sin(base+ang)*dist];
+  const d0=[(Hh[0]-B[0])/dist,(Hh[1]-B[1])/dist],off=d0[0]*(aim[1]-Hh[1])-d0[1]*(aim[0]-Hh[0]);
+  let rise=0;const n=60;for(let i=0;i<n;i++){const t=(i+.5)/n,s=slopeAt(F,(B[0]+(Hh[0]-B[0])*t)*k,(B[1]+(Hh[1]-B[1])*t)*k);rise-=(s[0]*d0[0]+s[1]*d0[1])/100*dist/n}
+  return {sim,aim,off,dist,rise,flat:v*v/(2*decel()),holed:sim.best<CUP};
+}
+
+/* ---------- view transform ---------- */
+let T={s:1,x:0,y:0},base={w:0,h:0,x:0,y:0};
+function layout(){
+  const W=view.clientWidth,Hh=view.clientHeight,sc=Math.min(W/IW,Hh/IH);
+  base={w:IW*sc,h:IH*sc,x:(W-IW*sc)/2,y:(Hh-IH*sc)/2};
+  content.style.width=base.w+'px';content.style.height=base.h+'px';apply();
+}
+function clampT(){const W=view.clientWidth,Hh=view.clientHeight,w=base.w*T.s,h=base.h*T.s;
+  T.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,T.x));T.y=h<=Hh?(Hh-h)/2:Math.min(0,Math.max(Hh-h,T.y))}
+function apply(){if(T.s<=1.001){T.s=1;T.x=base.x;T.y=base.y}else clampT();content.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.s})`;sizeMarkers()}
+function zoomAt(f,cx,cy){const s=Math.max(1,Math.min(8,T.s*f));if(T.s===1){T.x=base.x;T.y=base.y}T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;apply()}
+function toImg(clientX,clientY){const r=content.getBoundingClientRect();return [(clientX-r.left)/r.width*IW,(clientY-r.top)/r.height*IH]}
+function zoomTo(px,py,s){const W=view.clientWidth,Hh=view.clientHeight;T.s=s;T.x=W/2-px/IW*base.w*s;T.y=Hh/2-py/IH*base.h*s;apply()}
+
+/* ---------- gestures ---------- */
+const cap=id=>{try{view.setPointerCapture(id)}catch(_){}};
+const pts=new Map();let g0=null,drag=null,lastTap=0,moved=false,lpT=null,lpShown=false,lpAt=null;
+const lp=$('lp'),hideLp=()=>{lp.classList.remove('on');lpShown=false};
+lp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&lpAt){const had=!!result;placeAt(b.dataset.k,lpAt);hideLp();if(had)read()}});
+view.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.lp'))return;
+  if(lpShown){hideLp();return}
+  const mk=e.target.closest('[data-drag]');
+  if(mk){drag={kind:mk.dataset.drag,id:e.pointerId};cap(e.pointerId);e.preventDefault();return}
+  cap(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
+  g0={T:{...T},pts:new Map(pts),t:Date.now()};
+  clearTimeout(lpT);
+  if(pts.size===1){const cx=e.clientX,cy=e.clientY;lpT=setTimeout(()=>{if(moved||pts.size!==1)return;
+    lpAt=toImg(cx,cy);const r=view.getBoundingClientRect();lp.style.left=Math.max(110,Math.min(r.width-110,cx-r.left))+'px';lp.style.top=Math.max(70,cy-r.top)+'px';
+    lp.classList.add('on');lpShown=true;navigator.vibrate?.(15)},550)}
+});
+view.addEventListener('pointermove',e=>{
+  if(drag&&drag.id===e.pointerId){const p=toImg(e.clientX,e.clientY);moveMarker(drag.kind,p);return}
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  const a=[...pts.values()],b=[...g0.pts.values()];
+  if(a.length>=2&&b.length>=2){const d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d0=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);
+    const r=view.getBoundingClientRect(),cx=(a[0][0]+a[1][0])/2-r.left,cy=(a[0][1]+a[1][1])/2-r.top,c0x=(b[0][0]+b[1][0])/2-r.left,c0y=(b[0][1]+b[1][1])/2-r.top;
+    const s=Math.max(1,Math.min(8,g0.T.s*d1/d0)),bx=g0.T.s===1?base.x:g0.T.x,by=g0.T.s===1?base.y:g0.T.y;
+    T.s=s;T.x=cx-(c0x-bx)*s/g0.T.s;T.y=cy-(c0y-by)*s/g0.T.s;moved=true;apply();return}
+  const dx=e.clientX-b[0][0],dy=e.clientY-b[0][1];if(Math.hypot(dx,dy)>8){moved=true;clearTimeout(lpT)}
+  if(g0.T.s>1){T.x=g0.T.x+dx;T.y=g0.T.y+dy;apply()}
+});
+const up=e=>{
+  if(drag&&drag.id===e.pointerId){endDrag(drag.kind);drag=null;return}
+  clearTimeout(lpT);
+  if(!pts.has(e.pointerId))return;
+  const start=g0.pts.get(e.pointerId);pts.delete(e.pointerId);
+  if(lpShown){pts.clear();return}
+  if(pts.size){g0={T:{...T},pts:new Map(pts),t:Date.now()};return}
+  if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1],dt=Date.now()-g0.t;
+  if(!moved&&dt<350){
+    const now=Date.now();
+    if(arming){placeAt(arming,toImg(e.clientX,e.clientY));return}
+    if(now-lastTap<300){const r=view.getBoundingClientRect();T.s>1.4?(T.s=1,apply()):zoomAt(2.5,e.clientX-r.left,e.clientY-r.top);lastTap=0}else lastTap=now;
+  }else if(g0.T.s===1&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&dt<600){go(cur+(dx<0?1:-1),true)}
+};
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('zin').onclick=()=>zoomAt(1.6,view.clientWidth/2,view.clientHeight/2);
+$('zout').onclick=()=>zoomAt(1/1.6,view.clientWidth/2,view.clientHeight/2);
+
+/* ---------- markers ---------- */
+const NS='http://www.w3.org/2000/svg';
+function sizeMarkers(){document.querySelectorAll('[data-sc]').forEach(el=>{const sc=IW/base.w/T.s;el.setAttribute('transform',`translate(${el.dataset.x},${el.dataset.y}) scale(${sc})`)});
+  const pw=3.2*IW/base.w/T.s;document.querySelectorAll('.pw').forEach(p=>p.setAttribute('stroke-width',pw*(+p.dataset.w||1)))}
+function marker(g,kind,x,y,html){g.innerHTML=`<g data-sc data-x="${x}" data-y="${y}" data-drag="${kind}" class="mk">${html}</g>`;sizeMarkers()}
+function drawPins(){
+  const p=pins[H().n]||{};
+  if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],`<circle r="26" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
+  if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="26" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
+  $('bHole').classList.toggle('set',!!p.hole);$('bBall').classList.toggle('set',!!p.ball);$('bRead').disabled=!(p.hole&&p.ball);updDist();
+}
+function drawYou(){
+  const g=$('gYou');if(!fix||!DATA){g.innerHTML='';return}
+  const [x,y]=toPx(H(),fix.lat,fix.lon);
+  if(x<-100||y<-100||x>IW+100||y>IH+100){g.innerHTML='';return}
+  const acc=Math.min(fix.acc,25)*H().k;
+  g.innerHTML=`<circle cx="${x}" cy="${y}" r="${acc}" fill="rgba(56,182,255,.14)" stroke="rgba(56,182,255,.5)" stroke-width="2"/><g data-sc data-x="${x}" data-y="${y}" data-drag="you" class="mk"><circle r="26" fill="transparent"/><circle r="10" fill="#38b6ff" stroke="#fff" stroke-width="3"/></g>`;sizeMarkers();
+}
+function drawResult(){
+  const g=$('gPath');if(!result){g.innerHTML='';$('banner').classList.remove('on');return}
+  const k=H().k,P=pins[H().n],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
+  const ax=result.aim[0]*k,ay=result.aim[1]*k;
+  g.innerHTML=`<line class="pw" data-w="1.6" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#13170d" opacity=".55"/><line class="pw" data-w=".8" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-dasharray="6 5"/>
+  <polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="#13170d" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="#ffd23f" stroke-linecap="round" stroke-linejoin="round"/>
+  <g data-sc data-x="${ax}" data-y="${ay}"><circle r="12" fill="none" stroke="#13170d" stroke-width="6"/><circle r="12" fill="none" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g>`;
+  sizeMarkers();
+  const cm=Math.round(Math.abs(result.off)*100),cups=Math.abs(result.off)/0.108;
+  $('bMain').textContent=cm<4?'Aim straight at the hole':`Aim ${cm} cm ${result.off>0?'right':'left'} of the hole`;
+  const rise=Math.round(result.rise*100);
+  $('bSub').textContent=`${result.dist.toFixed(1)} m putt · ${cm>=4?`about ${cups.toFixed(1)} cups · `:''}${Math.abs(rise)<2?'level':(rise>0?`${rise} cm uphill`:`${-rise} cm downhill`)} · hit it like ${result.flat.toFixed(1)} m on the flat · Stimp ${stimp}`;
+  $('banner').classList.add('on');
+}
+function moveMarker(kind,p){
+  const h=H();
+  if(kind==='you'){if(!fix)return;const r=rawPx(h,fix.lat,fix.lon);offs[h.n]=[p[0]-r[0],p[1]-r[1]];drawYou();return}
+  pins[h.n]=pins[h.n]||{};pins[h.n][kind]=p;drawPins();
+}
+function endDrag(kind){if(kind==='you'){store.set('offs',offs);toast('Dot corrected for this hole');return}store.set('pins',pins);if(result)read()}
+let tt;function toast(s,ms=2200){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+
+/* ---------- pins ---------- */
+function placeAt(kind,p){arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));const h=H();pins[h.n]=pins[h.n]||{};pins[h.n][kind]=p;store.set('pins',pins);drawPins();result=null;drawResult();toast(kind==='hole'?'Hole pinned. Drag it to adjust':'Ball pinned. Drag it to adjust')}
+function pin(kind){
+  if(mode==='gps'&&fix&&Date.now()-fix.t<15000&&fix.acc>10){toast(`GPS is only ±${Math.round(fix.acc)} m. Tap the map where ${kind==='hole'?'the hole is':'your ball is'}`,3000);arm(kind);return}
+  if(mode==='gps'&&fix&&Date.now()-fix.t<15000){
+    const recent=fixes.filter(f=>Date.now()-f.t<6000),use=recent.length?recent:[fix];
+    let w=0,la=0,lo=0;for(const f of use){const q=1/Math.max(1,f.acc)**2;w+=q;la+=f.lat*q;lo+=f.lon*q}
+    const p=toPx(H(),la/w,lo/w);
+    if(p[0]<0||p[1]<0||p[0]>IW||p[1]>IH){toast('You are not on this green. Tap the map to place it');arm(kind);return}
+    placeAt(kind,p);toast('Placed from GPS. Drag it to fine-tune',2600);return;
+  }
+  if(mode==='gps')toast('No GPS fix yet. Tap the map to place it',2600);else toast(kind==='hole'?'Tap where the hole is':'Tap where your ball is');
+  arm(kind);
+}
+function arm(kind){arming=kind;$(kind==='hole'?'bHole':'bBall').classList.add('arm')}
+$('bHole').onclick=()=>pin('hole');$('bBall').onclick=()=>pin('ball');
+function read(){const h=H();if(!(pins[h.n]?.hole&&pins[h.n]?.ball))return;result=solve(h);drawResult()}
+$('bRead').onclick=()=>{$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
+  const P=pins[H().n];if(T.s<1.5)zoomTo((P.hole[0]+P.ball[0])/2,(P.hole[1]+P.ball[1])/2,Math.min(3,Math.max(1.3,0.55*IW/Math.max(200,Math.hypot(P.hole[0]-P.ball[0],P.hole[1]-P.ball[1])))))},30)};
+
+/* ---------- holes ---------- */
+function go(i,manual){
+  if(!DATA)return;i=Math.max(0,Math.min(17,i));if(manual)setFollow(false);
+  const changed=i!==cur||!img.src;cur=i;const h=H();
+  if(changed){img.src='img/green'+String(h.n).padStart(2,'0')+'.jpg';T.s=1;result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
+  $('hn').textContent=h.n;$('par').textContent='Par '+h.par;
+  document.querySelectorAll('.strip button').forEach((b,j)=>b.setAttribute('aria-current',j===i));
+  document.querySelector('.strip [aria-current=true]')?.scrollIntoView({inline:'center',block:'nearest'});
+  store.set('hole',h.n);try{history.replaceState(null,'','#h'+h.n)}catch(e){}
+  apply();drawPins();drawYou();drawResult();updDist();
+  [i+1,i-1].forEach(j=>{if(j>=0&&j<18){const im=new Image();im.src='img/green'+String(j+1).padStart(2,'0')+'.jpg'}});
+}
+function setFollow(on){follow=on;$('gps').classList.toggle('follow',on)}
+function nearestHole(p){let b=0,bd=1e9;DATA.holes.forEach((h,i)=>{const d=holeDist(h,p);if(d<bd){bd=d;b=i}});return [b,bd]}
+let pend=null;
+function autoHole(){
+  if(!fix||!DATA)return;const p=[fix.lat,fix.lon],[i,d]=nearestHole(p);
+  document.querySelectorAll('.strip button').forEach((b,j)=>b.classList.toggle('here',j===i&&d<120));
+  if(!follow||d>400)return;
+  if(firstFix){firstFix=false;if(i!==cur)go(i);return}
+  if(i!==cur){const dc=holeDist(H(),p);if(dc-d>15){pend=pend&&pend.i===i?{i,n:pend.n+1}:{i,n:1};if(pend.n>=3){pend=null;go(i)}}}else pend=null;
+}
+function updDist(){
+  if(!fix||!DATA){$('dist').hidden=true;$('gps').style.marginLeft='auto';return}
+  const r=greenFCB(H(),[fix.lat,fix.lon]);if(r.c>700){$('dist').hidden=true;return}
+  $('dist').hidden=false;$('gps').style.marginLeft='0';
+  const P=pins[H().n],kids=$('dist').children;
+  if(r.f<=0||r.c<12){
+    // on or beside the green: distance to the pinned hole instead of front/middle/back
+    const y=toPx(H(),fix.lat,fix.lon);kids[0].hidden=kids[2].hidden=true;
+    kids[1].firstChild.textContent=P?.hole?'To pin':'On green';
+    $('dC').textContent=P?.hole?(Math.hypot(y[0]-P.hole[0],y[1]-P.hole[1])/H().k).toFixed(1)+' m':'–';return}
+  kids[0].hidden=kids[2].hidden=false;kids[1].firstChild.textContent='Middle';
+  $('dF').textContent=Math.round(r.f);$('dC').textContent=Math.round(r.c);$('dB').textContent=Math.round(r.b);
+}
+
+/* ---------- GPS ---------- */
+function onFix(lat,lon,acc){
+  fix={lat,lon,acc,t:Date.now()};fixes.push(fix);fixes=fixes.filter(f=>Date.now()-f.t<10000);
+  const g=$('gps');g.classList.toggle('ok',acc<=8);g.classList.toggle('weak',acc>8);$('gpsT').textContent='±'+Math.round(acc)+' m';
+  autoHole();drawYou();updDist();
+}
+window.wgSim=(lat,lon,acc=4)=>{watchId=-1;onFix(lat,lon,acc)};
+function startGPS(){
+  const sim=new URLSearchParams(location.search).get('sim');
+  if(sim){const [a,b]=sim.split(',').map(Number);window.wgSim(a,b);return}
+  if(!('geolocation' in navigator)){$('gpsT').textContent='No GPS';return}
+  if(watchId!=null)return;$('gpsT').textContent='Locating…';
+  watchId=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy),err=>{$('gpsT').textContent=err.code===1?'GPS blocked':'No GPS';watchId=null},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+}
+$('gps').onclick=()=>{startGPS();setFollow(true);if(fix){firstFix=true;autoHole();if(H()){const [x,y]=toPx(H(),fix.lat,fix.lon);if(x>0&&y>0&&x<IW&&y<IH)zoomTo(x,y,Math.max(T.s,1.8))}}};
+let lock=null;const wake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+
+/* ---------- settings ---------- */
+$('stimp').innerHTML=[8,9,10,11,12,13].map(s=>`<button data-s="${s}">${s}</button>`).join('');
+const syncSet=()=>{document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))};
+$('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
+$('clr').onclick=()=>{delete pins[H().n];store.set('pins',pins);result=null;drawPins();drawResult();toast('Pins cleared')};
+$('rstDot').onclick=()=>{delete offs[H().n];store.set('offs',offs);drawYou();toast('Dot correction reset')};
+$('bMore').onclick=()=>{syncSet();$('sheet').classList.add('on')};$('sClose').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
+
+/* ---------- boot ---------- */
+$('strip').innerHTML=Array.from({length:18},(_,i)=>`<button type="button" data-i="${i}" aria-label="Hole ${i+1}">${i+1}</button>`).join('');
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i,true)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1,true);else if(e.key==='ArrowLeft')go(cur-1,true);else if(e.key==='Escape'){arming=null;$('sheet').classList.remove('on')}});
+const ro=new ResizeObserver(layout);ro.observe(view);
+addEventListener('hashchange',()=>{const m=/^#h(\d{1,2})$/.exec(location.hash);if(m&&+m[1]>=1&&+m[1]<=18&&+m[1]-1!==cur)go(+m[1]-1,true)});
+fetch('greens.json').then(r=>r.json()).then(d=>{
+  DATA=d;$('loading').remove();
+  const m=/^#h(\d{1,2})$/.exec(location.hash),hn=m?+m[1]:store.get('hole',1);
+  if(m)setFollow(false);else setFollow(true);
+  cur=-1;go(Math.max(0,Math.min(17,hn-1)));startGPS();wake();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}).catch(()=>{$('loading').textContent='Could not load the green data. Check your signal and reload.'});
+}
+</script>
+</body>
+</html>
