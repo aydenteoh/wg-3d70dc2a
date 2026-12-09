@@ -44,7 +44,9 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:none;pointer-events:none}
 .banner.on{display:block}
 .banner b{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
-.banner small{color:var(--mute);font-size:14px}
+.banner small{color:var(--mute);font-size:14px;display:block;margin-top:4px}
+.banner svg{display:block;width:100%;max-width:420px;height:auto;margin-top:4px}
+.banner .rt{font-size:13px;color:var(--ink);margin-top:1px}
 .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,26,18,.94);border:1px solid var(--flag);border-radius:999px;padding:8px 16px;font-size:15px;white-space:nowrap;display:none;pointer-events:none;max-width:94%}
 .toast.on{display:block}
 .lp{position:absolute;display:none;gap:6px;transform:translate(-50%,calc(-100% - 18px));background:rgba(11,26,18,.96);border:1px solid var(--flag);border-radius:12px;padding:6px;z-index:3}
@@ -98,9 +100,10 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
         <g id="gYou"></g>
         <g id="gHole"></g>
         <g id="gBall"></g>
+        <g id="gAim"></g>
       </svg>
     </div>
-    <div class="banner" id="banner"><b id="bMain"></b><small id="bSub"></small></div>
+    <div class="banner" id="banner"><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div>
     <div class="toast" id="toast"></div>
     <div class="lp" id="lp" role="menu"><button data-k="hole" role="menuitem">Hole here</button><button data-k="ball" role="menuitem">Ball here</button></div>
     <div class="side">
@@ -121,6 +124,8 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <h2>Settings</h2>
     <label>Green speed (Stimp)</label>
     <div class="seg" id="stimp"></div>
+    <label>Break (how much of the map's slope to use)</label>
+    <div class="seg" id="brk"></div>
     <label>Place pins using</label>
     <div class="seg" id="mode"><button data-m="gps">My GPS position</button><button data-m="tap">Tap on the map</button></div>
     <label>This hole</label>
@@ -135,7 +140,7 @@ const $=id=>document.getElementById(id);
 const IW=1300,IH=1958,G=9.81,CUP=0.054;
 let DATA=null,cur=0,follow=true,fix=null,fixes=[],watchId=null,arming=null,result=null,firstFix=true;
 const store={get(k,d){try{const v=localStorage.getItem('wg2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wg2-'+k,JSON.stringify(v))}catch(e){}}};
-let pins=store.get('pins',{}),offs=store.get('offs',{}),stimp=store.get('stimp',10),mode=store.get('mode','gps');
+let pins=store.get('pins',{}),offs=store.get('offs',{}),stimp=store.get('stimp',10),brk=store.get('brk',100),mode=store.get('mode','gps');
 const view=$('view'),content=$('content'),img=$('img');
 
 /* ---------- geometry ---------- */
@@ -179,7 +184,7 @@ function simulate(F,k,B,Hh,ang,v0,keep){
   let x=B[0],y=B[1],vx=Math.cos(base+ang)*v0,vy=Math.sin(base+ang)*v0;
   let best=1e9,bx=0,by=0,after=0,path=keep?[[x,y]]:null,since=false;
   for(let t=0;t<25;t+=dt){
-    const s=slopeAt(F,x*k,y*k),ax=5/7*G*s[0]/100,ay=5/7*G*s[1]/100,sp=Math.hypot(vx,vy);
+    const s=slopeAt(F,x*k,y*k),ax=5/7*G*s[0]/100*brk/100,ay=5/7*G*s[1]/100*brk/100,sp=Math.hypot(vx,vy);
     if(sp<0.02){if(Math.hypot(ax,ay)<dec*0.9)break}
     const fx=sp>1e-6?-dec*vx/sp:0,fy=sp>1e-6?-dec*vy/sp:0;
     vx+=(ax+fx)*dt;vy+=(ay+fy)*dt;
@@ -226,7 +231,7 @@ function layout(){
 function clampT(){const W=view.clientWidth,Hh=view.clientHeight,w=base.w*T.s,h=base.h*T.s;
   T.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,T.x));T.y=h<=Hh?(Hh-h)/2:Math.min(0,Math.max(Hh-h,T.y))}
 function apply(){if(T.s<=1.001){T.s=1;T.x=base.x;T.y=base.y}else clampT();content.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.s})`;sizeMarkers()}
-function zoomAt(f,cx,cy){const s=Math.max(1,Math.min(8,T.s*f));if(T.s===1){T.x=base.x;T.y=base.y}T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;apply()}
+function zoomAt(f,cx,cy){const s=Math.max(1,Math.min(12,T.s*f));if(T.s===1){T.x=base.x;T.y=base.y}T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;apply()}
 function toImg(clientX,clientY){const r=content.getBoundingClientRect();return [(clientX-r.left)/r.width*IW,(clientY-r.top)/r.height*IH]}
 function zoomTo(px,py,s){const W=view.clientWidth,Hh=view.clientHeight;T.s=s;T.x=W/2-px/IW*base.w*s;T.y=Hh/2-py/IH*base.h*s;apply()}
 
@@ -253,7 +258,7 @@ view.addEventListener('pointermove',e=>{
   const a=[...pts.values()],b=[...g0.pts.values()];
   if(a.length>=2&&b.length>=2){const d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d0=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);
     const r=view.getBoundingClientRect(),cx=(a[0][0]+a[1][0])/2-r.left,cy=(a[0][1]+a[1][1])/2-r.top,c0x=(b[0][0]+b[1][0])/2-r.left,c0y=(b[0][1]+b[1][1])/2-r.top;
-    const s=Math.max(1,Math.min(8,g0.T.s*d1/d0)),bx=g0.T.s===1?base.x:g0.T.x,by=g0.T.s===1?base.y:g0.T.y;
+    const s=Math.max(1,Math.min(12,g0.T.s*d1/d0)),bx=g0.T.s===1?base.x:g0.T.x,by=g0.T.s===1?base.y:g0.T.y;
     T.s=s;T.x=cx-(c0x-bx)*s/g0.T.s;T.y=cy-(c0y-by)*s/g0.T.s;moved=true;apply();return}
   const dx=e.clientX-b[0][0],dy=e.clientY-b[0][1];if(Math.hypot(dx,dy)>8){moved=true;clearTimeout(lpT)}
   if(g0.T.s>1){T.x=g0.T.x+dx;T.y=g0.T.y+dy;apply()}
@@ -284,7 +289,7 @@ function sizeMarkers(){document.querySelectorAll('[data-sc]').forEach(el=>{const
 function marker(g,kind,x,y,html){g.innerHTML=`<g data-sc data-x="${x}" data-y="${y}" data-drag="${kind}" class="mk">${html}</g>`;sizeMarkers()}
 function drawPins(){
   const p=pins[H().n]||{};
-  if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],`<circle r="26" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
+  if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],result?`<circle r="22" fill="transparent"/><circle r="6" fill="#000" stroke="#ffd23f" stroke-width="2.5"/>`:`<circle r="26" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
   if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="26" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
   $('bHole').classList.toggle('set',!!p.hole);$('bBall').classList.toggle('set',!!p.ball);$('bRead').disabled=!(p.hole&&p.ball);updDist();
 }
@@ -296,18 +301,31 @@ function drawYou(){
   g.innerHTML=`<circle cx="${x}" cy="${y}" r="${acc}" fill="rgba(56,182,255,.14)" stroke="rgba(56,182,255,.5)" stroke-width="2"/><g data-sc data-x="${x}" data-y="${y}" data-drag="you" class="mk"><circle r="26" fill="transparent"/><circle r="10" fill="#38b6ff" stroke="#fff" stroke-width="3"/></g>`;sizeMarkers();
 }
 function drawResult(){
-  const g=$('gPath');if(!result){g.innerHTML='';$('banner').classList.remove('on');return}
+  const g=$('gPath');drawPins();if(!result){g.innerHTML='';$('gAim').innerHTML='';$('banner').classList.remove('on');return}
   const k=H().k,P=pins[H().n],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
   const ax=result.aim[0]*k,ay=result.aim[1]*k;
   g.innerHTML=`<line class="pw" data-w="1.6" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#13170d" opacity=".55"/><line class="pw" data-w=".8" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-dasharray="6 5"/>
   <polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="#13170d" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="#ffd23f" stroke-linecap="round" stroke-linejoin="round"/>
-  <g data-sc data-x="${ax}" data-y="${ay}"><circle r="12" fill="none" stroke="#13170d" stroke-width="6"/><circle r="12" fill="none" stroke="#fff" stroke-width="3"/><circle r="3" fill="#fff"/></g>`;
+  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="#ffd23f" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const cm=Math.round(Math.abs(result.off)*100),cups=Math.abs(result.off)/0.108,side=result.off>0?'right':'left';
+  // aim marker, a measured bracket from the hole to it, and its label: drawn above the hole flag
+  const hx=P.hole[0],hy=P.hole[1],ux=ax-hx,uy=ay-hy,ul=Math.hypot(ux,uy)||1;
+  $('gAim').innerHTML=(cm>=4?`<line class="pw" data-w="2" x1="${hx}" y1="${hy}" x2="${ax}" y2="${ay}" stroke="#13170d"/><line class="pw" data-w="1" x1="${hx}" y1="${hy}" x2="${ax}" y2="${ay}" stroke="#fff"/>`:'')+
+    `<g data-sc data-x="${ax}" data-y="${ay}"><circle r="7" fill="none" stroke="#13170d" stroke-width="6"/><circle r="7" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M0 -18V-10M0 10V18" stroke="#13170d" stroke-width="5"/><path d="M0 -18V-10M0 10V18" stroke="#fff" stroke-width="2.5"/></g>`+
+    (cm>=4?`<g data-sc data-x="${ax+ux/ul*1}" data-y="${ay+uy/ul*1}"><g transform="translate(${(ux/ul*44).toFixed(1)},${(uy/ul*44).toFixed(1)})"><rect x="-38" y="-15" width="76" height="30" rx="8" fill="#13170d" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="7" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="21" fill="#fff">${cm} cm</text></g></g>`:'');
   sizeMarkers();
-  const cm=Math.round(Math.abs(result.off)*100),cups=Math.abs(result.off)/0.108;
-  $('bMain').textContent=cm<4?'Aim straight at the hole':`Aim ${cm} cm ${result.off>0?'right':'left'} of the hole`;
+  $('bMain').textContent=cm<4?'Aim straight at the hole':`Aim ${cm} cm ${side} of the hole`;
   const rise=Math.round(result.rise*100);
-  $('bSub').textContent=`${result.dist.toFixed(1)} m putt · ${cm>=4?`about ${cups.toFixed(1)} cups · `:''}${Math.abs(rise)<2?'level':(rise>0?`${rise} cm uphill`:`${-rise} cm downhill`)} · hit it like ${result.flat.toFixed(1)} m on the flat · Stimp ${stimp}`;
+  const onG=pt=>{const o=H().outline;let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const [xi,yi]=o[i],[xj,yj]=o[j];if((yi>pt[1])!=(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c};
+  const warn=!onG(P.ball)||!onG(P.hole)?`${!onG(P.ball)?'Ball':'Hole'} is off the green, so treat this read as rough. `:'';
+  $('bSub').textContent=warn+`${result.dist.toFixed(1)} m putt · ${Math.abs(rise)<2?'level':(rise>0?`${rise} cm uphill`:`${-rise} cm downhill`)} · hit it like ${result.flat.toFixed(1)} m on the flat · Stimp ${stimp}${brk!==100?` · break ${brk}%`:''}`;
+  // cup-width ruler: the hole in the middle, the aim point to scale
+  const n=Math.max(3,Math.ceil(cups)+1),W=300,c=W/2,u=(W/2-14)/n,axr=c+(result.off>0?1:-1)*cups*u;
+  let s='';for(let i=-n;i<=n;i++)s+=`<line x1="${c+i*u}" x2="${c+i*u}" y1="${i%5?20:16}" y2="28" stroke="#5f7d69" stroke-width="1.5"/>`;
+  s+=`<line x1="14" x2="${W-14}" y1="28" y2="28" stroke="#5f7d69" stroke-width="1.5"/><circle cx="${c}" cy="24" r="${u/2}" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
+  if(cm>=4)s+=`<line x1="${c}" x2="${axr}" y1="10" y2="10" stroke="#ffd23f" stroke-width="2"/><circle cx="${axr}" cy="24" r="7" fill="none" stroke="#ffd23f" stroke-width="3"/><line x1="${axr}" x2="${axr}" y1="10" y2="17" stroke="#ffd23f" stroke-width="2"/>`;
+  $('ruler').innerHTML=s;
+  $('rulerT').textContent=cm<4?'Inside the cup':`${cups<1?'Less than 1':cups.toFixed(1)} cup${cups>=1.05?'s':''} ${side} · each tick is one cup (10.8 cm)`;
   $('banner').classList.add('on');
 }
 function moveMarker(kind,p){
@@ -336,7 +354,16 @@ function arm(kind){arming=kind;$(kind==='hole'?'bHole':'bBall').classList.add('a
 $('bHole').onclick=()=>pin('hole');$('bBall').onclick=()=>pin('ball');
 function read(){const h=H();if(!(pins[h.n]?.hole&&pins[h.n]?.ball))return;result=solve(h);drawResult()}
 $('bRead').onclick=()=>{$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
-  const P=pins[H().n];if(T.s<1.5)zoomTo((P.hole[0]+P.ball[0])/2,(P.hole[1]+P.ball[1])/2,Math.min(3,Math.max(1.3,0.55*IW/Math.max(200,Math.hypot(P.hole[0]-P.ball[0],P.hole[1]-P.ball[1])))))},30)};
+  fitResult()},30)};
+function fitResult(){
+  // frame ball, hole, aim point and the whole path in the space below the result banner
+  if(!result)return;layout();const k=H().k,P=pins[H().n],xs=[P.ball[0],P.hole[0],result.aim[0]*k],ys=[P.ball[1],P.hole[1],result.aim[1]*k];
+  for(const p of result.sim.path){xs.push(p[0]*k);ys.push(p[1]*k)}
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),bh=$('banner').offsetHeight+16;
+  const W=view.clientWidth,Hv=view.clientHeight-bh,px=base.w/IW,bw=Math.max(x1-x0,120)*1.35,bhh=Math.max(y1-y0,120)*1.35;
+  const s=Math.max(1,Math.min(6,W/(bw*px),Hv/(bhh*px)));
+  zoomTo((x0+x1)/2,(y0+y1)/2-bh/2/(px*s),s);
+}
 
 /* ---------- holes ---------- */
 function go(i,manual){
@@ -393,7 +420,9 @@ let lock=null;const wake=async()=>{try{lock=await navigator.wakeLock?.request('s
 
 /* ---------- settings ---------- */
 $('stimp').innerHTML=[8,9,10,11,12,13].map(s=>`<button data-s="${s}">${s}</button>`).join('');
-const syncSet=()=>{document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))};
+$('brk').innerHTML=[60,70,80,90,100,110,120].map(s=>`<button data-b="${s}">${s}%</button>`).join('');
+$('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;brk=+b.dataset.b;store.set('brk',brk);syncSet();if(result)read()};
+const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))};
 $('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
 $('clr').onclick=()=>{delete pins[H().n];store.set('pins',pins);result=null;drawPins();drawResult();toast('Pins cleared')};
