@@ -1,5 +1,5 @@
 // Offline cache: everything the app needs, so it works with no signal on the course.
-const V = 'wg-v3';
+const V = 'wg-v4';
 const FILES = ['./', 'index.html', 'greens.json', 'manifest.json', 'icon.png',
   ...Array.from({ length: 18 }, (_, i) => `img/green${String(i + 1).padStart(2, '0')}.jpg`)];
 
