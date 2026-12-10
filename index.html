@@ -30,7 +30,7 @@ button{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-area-inset-left,0px)) 6px max(14px,env(safe-area-inset-right,0px))}
 .hole{font:700 44px/1 "Barlow Condensed",sans-serif;min-width:1.2em}
 .meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.crs{background:none;border:0;padding:2px 0;color:var(--mute);font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.crs{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink);font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .crs::after{content:" \25BE"}
 .clist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
 .clist button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left}
@@ -50,7 +50,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .mk{cursor:grab}
 .banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:none;pointer-events:none}
 .banner.on{display:block}
-.banner b{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
+.banner #bMain{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
 .banner small{color:var(--mute);font-size:14px;display:block;margin-top:4px}
 .banner svg{display:block;width:100%;max-width:420px;height:auto;margin-top:4px}
 .banner .rt{font-size:13px;color:var(--ink);margin-top:1px}
@@ -64,6 +64,21 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .banner .more{pointer-events:auto;margin-top:6px;background:none;border:0;color:var(--mute);font:600 13px Barlow,sans-serif;padding:6px 0;min-height:32px}
 .banner .more::after{content:" \25BE"}.banner .more[aria-expanded=true]::after{content:" \25B4"}
 #det{border-top:1px solid var(--line);padding-top:6px}
+.kp .up strong,.kp .up .hc{color:#ff7a66}.kp .dn strong,.kp .dn .hc{color:#6cb6ff}
+.kp .up{border-color:rgba(255,122,102,.55);background:rgba(255,90,70,.10)}.kp .dn{border-color:rgba(108,182,255,.55);background:rgba(80,150,255,.10)}
+.kp .s1 em{white-space:normal}
+.fg{pointer-events:auto;display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font:600 16px/1.2 Barlow,sans-serif;cursor:pointer}
+.fg b{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--flag);display:inline}
+.fg::after{content:"\25BE";margin-left:auto;color:var(--mute)}.fg[aria-expanded=true]::after{content:"\25B4"}
+#fgd b{color:var(--flag);font-weight:700}
+#fgd{font-size:14px;color:var(--ink);margin-top:6px;line-height:1.35}#fgd svg{display:block;width:100%;max-width:340px;height:auto;margin:4px 0}
+.rst{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(18,38,26,.88);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:none}
+.rst svg{width:44px;height:44px;position:absolute;inset:-1px;transform:rotate(-90deg)}
+.rst span{font-size:18px;line-height:1}
+button{transition:transform .08s,filter .08s}
+button:active{transform:scale(.95);filter:brightness(1.3)}
+@keyframes blink{0%{box-shadow:0 0 0 0 rgba(255,210,63,.9);filter:brightness(1.5)}100%{box-shadow:0 0 0 12px rgba(255,210,63,0);filter:none}}
+.blink{animation:blink .45s ease-out}
 .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,26,18,.94);border:1px solid var(--flag);border-radius:999px;padding:8px 16px;font-size:15px;white-space:nowrap;display:none;pointer-events:none;max-width:94%}
 .toast.on{display:block}
 .lp{position:absolute;display:none;gap:6px;transform:translate(-50%,calc(-100% - 18px));background:rgba(11,26,18,.96);border:1px solid var(--flag);border-radius:12px;padding:6px;z-index:3}
@@ -120,9 +135,10 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
         <g id="gAim"></g>
       </svg>
     </div>
-    <div class="banner" id="banner"><div class="kp" id="kp"></div><div class="warn" id="bWarn" hidden></div><button type="button" class="more" id="more" aria-expanded="false">Details</button><div id="det" hidden><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div></div>
+    <div class="banner" id="banner"><div class="kp" id="kp"></div><div class="warn" id="bWarn" hidden></div><button type="button" class="fg" id="fg" aria-expanded="false"></button><div id="fgd" hidden></div><button type="button" class="more" id="more" aria-expanded="false">Details</button><div id="det" hidden><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div></div>
     <div class="toast" id="toast"></div>
     <div class="lp" id="lp" role="menu"><button data-k="hole" role="menuitem">Hole here</button><button data-k="ball" role="menuitem">Ball here</button></div>
+    <button class="rst" id="rst" aria-label="Hold to clear the hole and ball pins" hidden><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="#e5484d" stroke-width="3" stroke-dasharray="132" stroke-dashoffset="132" id="rstRing"/></svg><span>↺</span></button>
     <div class="side">
       <button id="zin" aria-label="Zoom in">+</button>
       <button id="zout" aria-label="Zoom out">−</button>
@@ -152,6 +168,12 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <div class="seg" id="brk"></div>
     <label>Place pins using</label>
     <div class="seg" id="mode"><button data-m="gps">My GPS position</button><button data-m="tap">Tap on the map</button></div>
+    <label>Course</label>
+    <div class="seg"><button id="sCourse">Choose course…</button></div>
+    <label>Finger guide: your index finger width</label>
+    <div class="seg" id="fw"></div>
+    <label>Finger guide: eye to fingertips with your arm straight</label>
+    <div class="seg" id="arm"></div>
     <label>This hole</label>
     <div class="seg"><button id="clr">Clear hole and ball pins</button><button id="rstDot">Reset my dot correction</button></div>
     <p>Long-press anywhere on the map to drop the hole or ball there. Pins can always be dragged. If your blue dot is off, drag it to where you are standing: the app remembers that correction for this hole. Phone GPS is good to a few metres, so nudge the hole and ball pins to match what you see.</p>
@@ -321,7 +343,7 @@ function drawPins(){
   const p=pins[K(H().n)]||{};
   if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],result?`<circle r="22" fill="transparent"/><circle r="6" fill="#000" stroke="#ffd23f" stroke-width="2.5"/>`:`<circle r="26" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
   if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="26" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
-  $('bHole').classList.toggle('set',!!p.hole);$('bBall').classList.toggle('set',!!p.ball);$('bRead').disabled=!(p.hole&&p.ball);updDist();
+  $('bHole').classList.toggle('set',!!p.hole);$('bBall').classList.toggle('set',!!p.ball);$('bRead').disabled=!(p.hole&&p.ball);updDist();placeRst();
 }
 function drawYou(){
   const g=$('gYou');if(!fix||!DATA){g.innerHTML='';return}
@@ -331,7 +353,7 @@ function drawYou(){
   g.innerHTML=`<circle cx="${x}" cy="${y}" r="${acc}" fill="rgba(56,182,255,.14)" stroke="rgba(56,182,255,.5)" stroke-width="2"/><g data-sc data-x="${x}" data-y="${y}" data-drag="you" class="mk"><circle r="26" fill="transparent"/><circle r="10" fill="#38b6ff" stroke="#fff" stroke-width="3"/></g>`;sizeMarkers();
 }
 function drawResult(){
-  const g=$('gPath');drawPins();if(!result){g.innerHTML='';$('gAim').innerHTML='';$('banner').classList.remove('on');return}
+  const g=$('gPath');drawPins();if(!result){g.innerHTML='';$('gAim').innerHTML='';$('banner').classList.remove('on');placeRst();return}
   const k=H().k,P=pins[K(H().n)],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
   const ax=result.aim[0]*k,ay=result.aim[1]*k;
   g.innerHTML=`<line class="pw" data-w="1.6" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#13170d" opacity=".55"/><line class="pw" data-w=".8" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-dasharray="6 5"/>
@@ -349,10 +371,12 @@ function drawResult(){
   const onG=pt=>{const o=H().outline;let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const [xi,yi]=o[i],[xj,yj]=o[j];if((yi>pt[1])!=(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c};
   const warn=!onG(P.ball)||!onG(P.hole)?`${!onG(P.ball)?'Ball':'Hole'} is off the green, so treat this read as rough. `:'';
   $('bWarn').textContent=warn;$('bWarn').hidden=!warn;
-  const sd=Math.abs(result.side),gr=result.grade,ft=result.dist/0.3048;
-  $('kp').innerHTML=`<div class="s1"><span>Side slope</span><strong>${sd.toFixed(1)}%</strong><em>${sd<0.1?'straight':(result.side>0?'high side left':'high side right')}</em></div>`+
-    `<div><span>${Math.abs(gr)<0.1?'Level':(gr>0?'Uphill':'Downhill')}</span><strong>${Math.abs(gr).toFixed(1)}%</strong><em>${Math.abs(rise)<2?'flat':(rise>0?'+':'\u2212')+Math.abs(rise)+' cm'}</em></div>`+
-    `<div><span>Distance</span><strong>${result.dist.toFixed(1)} m</strong><em>${Math.round(ft)} ft</em></div>`;
+  const sd=Math.abs(result.side),gr=result.grade,ud=Math.abs(gr)<0.1?'':gr>0?'up':'dn';
+  const hc=Math.abs(result.rise)>=1?(rise>0?'+':'\u2212')+(Math.abs(result.rise)).toFixed(1)+' m':Math.abs(rise)<2?'level':(rise>0?'+':'\u2212')+Math.abs(rise)+' cm';
+  $('kp').innerHTML=`<div class="s1"><span>Side slope</span><strong>${sd.toFixed(1)}%</strong><em>${sd<0.1?'Straight':(result.side>0?'Breaking left to right':'Breaking right to left')}</em></div>`+
+    `<div class="${ud}"><span>${ud?(ud==='up'?'Uphill':'Downhill'):'Level'}</span><strong>${Math.abs(gr).toFixed(1)}%</strong><em>plays ${result.flat.toFixed(1)} m</em></div>`+
+    `<div class="${ud}"><span>Distance</span><strong>${result.dist.toFixed(1)} m</strong><em class="hc">${hc}</em></div>`;
+  drawFingers();
   const dbl=Math.sign(result.s1)!==Math.sign(result.s2)&&Math.abs(result.s1)>=0.4&&Math.abs(result.s2)>=0.4;
   if(dbl){const L=v=>`high on the ${v>0?'left':'right'} (${Math.abs(v).toFixed(1)}%)`;$('bWarn').textContent=(warn?warn+' ':'')+`Double break: ${L(result.s1)} for the first half, then ${L(result.s2)}.`;$('bWarn').hidden=false}
   $('bSub').textContent=`${result.dist.toFixed(1)} m putt · ${Math.abs(rise)<2?'level':(rise>0?`${rise} cm uphill`:`${-rise} cm downhill`)} · hit it like ${result.flat.toFixed(1)} m on the flat · Stimp ${stimp}${brk!==100?` · break ${brk}%`:''}`;
@@ -363,7 +387,7 @@ function drawResult(){
   if(cm>=4)s+=`<line x1="${c}" x2="${axr}" y1="10" y2="10" stroke="#ffd23f" stroke-width="2"/><circle cx="${axr}" cy="24" r="7" fill="none" stroke="#ffd23f" stroke-width="3"/><line x1="${axr}" x2="${axr}" y1="10" y2="17" stroke="#ffd23f" stroke-width="2"/>`;
   $('ruler').innerHTML=s;
   $('rulerT').textContent=cm<4?'Inside the cup':`${cups<1?'Less than 1':cups.toFixed(1)} cup${cups>=1.05?'s':''} ${side} · each tick is one cup (10.8 cm)`;
-  $('banner').classList.add('on');
+  $('banner').classList.add('on');placeRst();
 }
 function moveMarker(kind,p){
   const h=H();
@@ -392,6 +416,44 @@ $('bHole').onclick=()=>pin('hole');$('bBall').onclick=()=>pin('ball');
 function read(){const h=H();if(!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;result=solve(h);drawResult()}
 $('bRead').onclick=()=>{$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
   fitResult()},30)};
+let fw=store.get('fw',1.8),armLen=store.get('arm',65),fgOpen=store.get('fgopen',false);
+function fingers(){
+  // AimPoint style: from behind the ball, N fingers held at distance L from the eye cover the aim offset seen at the hole
+  const off=Math.abs(result.off),D=result.dist,ang=off/D,w=fw/100,A=armLen/100;
+  if(off<0.05)return {n:0};
+  const L=n=>n*w/ang,want=Math.max(1,Math.min(4,Math.round(Math.abs(result.side))));
+  let n=want;while(n>1&&L(n)>A)n--;while(n<5&&L(n)<0.3*A/0.65)n++;
+  if(L(n)>A)return {n:1,far:true,cm:Math.round(off*100)};
+  return {n,L:L(n)};
+}
+function armWords(L){const f=L/(armLen/100);return f>=0.9?'arm straight out':f>=0.68?'arm ¾ out':f>=0.5?'arm half out':'hand close to your face'}
+function drawFingers(){
+  const f=fingers(),dir=result.off>0?'right':'left',b=$('fg'),d=$('fgd');
+  if(!f.n){b.innerHTML='Aim inside the hole';d.innerHTML='The break is less than half a cup: aim at the hole.';}
+  else if(f.far){b.innerHTML=`<b>Under 1 finger</b> · ${dir} edge`;d.innerHTML=`Even one finger at full arm is too much. Aim about ${f.cm} cm outside the ${dir} edge of the hole.`}
+  else{const L=Math.round(f.L*100);
+    b.innerHTML=`<b>${f.n} finger${f.n>1?'s':''}</b> · ${armWords(f.L)} · ${dir}`;
+    const fx=i=>150+(dir==='right'?1:-1)*(14+i*22);
+    let svg=`<svg viewBox="0 0 300 70" aria-hidden="true"><line x1="10" y1="56" x2="290" y2="56" stroke="#5f7d69" stroke-width="2"/><ellipse cx="150" cy="56" rx="9" ry="4" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
+    for(let i=0;i<f.n;i++)svg+=`<rect x="${fx(i)-10}" y="8" width="20" height="44" rx="9" fill="#e8c2a0" stroke="#13170d" stroke-width="1.5"/>`;
+    const ex=fx(f.n-1)+(dir==='right'?10:-10);svg+=`<line x1="${ex}" y1="4" x2="${ex}" y2="66" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${ex}" y="68" font-size="11" fill="#ffd23f" text-anchor="${dir==='right'?'start':'end'}" font-family="Barlow,sans-serif"> aim</text></svg>`;
+    d.innerHTML=svg+`Stand behind your ball, arm out with <b>${f.n} finger${f.n>1?'s':''}</b> about <b>${L} cm</b> from your eye (${armWords(f.L)}). Put the inside edge of your first finger on the hole, fingers to the <b>${dir}</b>. Aim at the outside edge of the last finger.`}
+  b.setAttribute('aria-expanded',fgOpen);d.hidden=!fgOpen;placeRst();
+}
+{const b=$('fg');['pointerdown','pointerup','pointermove'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));b.onclick=e=>{e.stopPropagation();fgOpen=!fgOpen;store.set('fgopen',fgOpen);drawFingers();fitResult()}}
+// hold-to-clear pins button: a quick tap only explains, holding 0.8 s clears
+{const b=$('rst'),ring=$('rstRing');let t0=0,raf=0,done=false;
+  const stop=()=>{cancelAnimationFrame(raf);ring.style.strokeDashoffset=132;t0=0};
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();done=false;t0=performance.now();
+    const tick=now=>{const f=Math.min(1,(now-t0)/800);ring.style.strokeDashoffset=132*(1-f);
+      if(f>=1){done=true;stop();clearPins();navigator.vibrate?.(40);return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)});
+  b.addEventListener('pointerup',e=>{e.stopPropagation();if(!done&&t0)toast('Hold to clear the hole and ball pins');stop()});
+  b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointermove',e=>e.stopPropagation());
+}
+function clearPins(){delete pins[K(H().n)];store.set('pins',pins);result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));drawPins();drawResult();toast('Hole and ball pins cleared')}
+function placeRst(){const b=$('rst'),p=pins[K(H().n)];b.hidden=!(p&&(p.hole||p.ball));const bn=$('banner');b.style.top=(bn.classList.contains('on')?bn.offsetHeight+18:10)+'px'}
+// every button gives a quick flash so you can tell it registered
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='rst')return;b.classList.remove('blink');void b.offsetWidth;b.classList.add('blink');navigator.vibrate?.(8)},true);
 let more=store.get('more',false);
 function setMore(v){more=v;store.set('more',v);$('det').hidden=!v;$('more').setAttribute('aria-expanded',v);$('more').textContent=v?'Hide details':'Details';if(result){drawResult();fitResult()}}
 function fitResult(){
@@ -504,11 +566,17 @@ let lock=null;const wake=async()=>{try{lock=await navigator.wakeLock?.request('s
 $('stimp').innerHTML=[8,9,10,11,12,13].map(s=>`<button data-s="${s}">${s}</button>`).join('');
 $('brk').innerHTML=[60,70,80,90,100,110,120].map(s=>`<button data-b="${s}">${s}%</button>`).join('');
 $('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;brk=+b.dataset.b;store.set('brk',brk);syncSet();if(result)read()};
-const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))};
+const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#fw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===fw));document.querySelectorAll('#arm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===armLen))};
 $('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
-$('clr').onclick=()=>{delete pins[K(H().n)];store.set('pins',pins);result=null;drawPins();drawResult();toast('Pins cleared')};
-$('rstDot').onclick=()=>{delete offs[K(H().n)];store.set('offs',offs);drawYou();toast('Dot correction reset')};
+const closeSoon=()=>setTimeout(()=>$('sheet').classList.remove('on'),280);
+$('clr').onclick=()=>{clearPins();closeSoon()};
+$('rstDot').onclick=()=>{const had=!!offs[K(H().n)];delete offs[K(H().n)];store.set('offs',offs);drawYou();toast(had?'Dot correction reset for this hole':'No dot correction to reset on this hole');closeSoon()};
+$('sCourse').onclick=()=>{closeSoon();setTimeout(()=>courseList(),300)};
+$('fw').innerHTML=[1.6,1.8,2.0,2.2].map(v=>`<button data-v="${v}">${v} cm</button>`).join('');
+$('arm').innerHTML=[55,60,65,70,75].map(v=>`<button data-v="${v}">${v} cm</button>`).join('');
+$('fw').onclick=e=>{const b=e.target.closest('button');if(!b)return;fw=+b.dataset.v;store.set('fw',fw);syncSet();if(result)drawResult()};
+$('arm').onclick=e=>{const b=e.target.closest('button');if(!b)return;armLen=+b.dataset.v;store.set('arm',armLen);syncSet();if(result)drawResult()};
 $('bMore').onclick=()=>{syncSet();$('sheet').classList.add('on')};$('sClose').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
 
