@@ -32,7 +32,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
 .crs{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink);font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .crs::after{content:" \25BE"}
-.clist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.clist{display:flex;flex-direction:column;gap:6px}
 .clist button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left}
 .clist button[aria-pressed=true]{border-color:var(--flag);box-shadow:inset 3px 0 0 var(--flag)}
 .clist b{display:block;font-weight:600}.clist small{display:block;color:var(--mute);font-size:13px}.clist i{font-style:normal;color:var(--mute);font-size:13px;white-space:nowrap}
@@ -101,9 +101,13 @@ nav{background:var(--panel);padding:0 0 max(8px,env(safe-area-inset-bottom,0px))
 .strip button[aria-current=true]{background:var(--flag);color:#13170d;border-color:var(--flag)}
 .strip button.here{box-shadow:inset 0 -4px 0 var(--you)}
 button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9;padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
 .sheet.on{display:flex}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:760px;padding:18px 18px max(18px,env(safe-area-inset-bottom,0px))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:760px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:8;display:none}
+.ghost.on{display:block}
+.ghost svg{position:absolute;overflow:visible}
+#bHole,#bBall{touch-action:none}
 .card h2{font:700 28px/1 "Barlow Condensed",sans-serif;margin:0 0 12px}
 .card label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
@@ -152,6 +156,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
   </div>
   <nav aria-label="Holes"><div class="strip" id="strip"></div></nav>
 </div>
+<div class="ghost" id="ghost"><svg width="1" height="1" id="ghostSvg"></svg></div>
 <div class="sheet" id="csheet" role="dialog" aria-label="Choose course">
   <div class="card">
     <h2>Course</h2>
@@ -176,7 +181,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <div class="seg" id="arm"></div>
     <label>This hole</label>
     <div class="seg"><button id="clr">Clear hole and ball pins</button><button id="rstDot">Reset my dot correction</button></div>
-    <p>Long-press anywhere on the map to drop the hole or ball there. Pins can always be dragged. If your blue dot is off, drag it to where you are standing: the app remembers that correction for this hole. Phone GPS is good to a few metres, so nudge the hole and ball pins to match what you see.</p>
+    <p>Drag the 1 Pin hole or 2 Pin ball button up onto the map to drop it exactly where you want, or long-press the map. Pins can always be dragged: the pin rides just above your fingertip so you can see it. If your blue dot is off, drag it to where you are standing: the app remembers that correction for this hole. Phone GPS is good to a few metres, so nudge the hole and ball pins to match what you see.</p>
     <button class="close" id="sClose">Done</button>
   </div>
 </div>
@@ -296,7 +301,7 @@ view.addEventListener('pointerdown',e=>{
   if(e.target.closest('.lp'))return;
   if(lpShown){hideLp();return}
   const mk=e.target.closest('[data-drag]');
-  if(mk){drag={kind:mk.dataset.drag,id:e.pointerId};cap(e.pointerId);e.preventDefault();return}
+  if(mk){const c=mk.getBoundingClientRect();drag={kind:mk.dataset.drag,id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:(c.left+c.width/2)-e.clientX,dy:(c.top+c.height/2)-e.clientY,lift:0};cap(e.pointerId);e.preventDefault();return}
   cap(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
   g0={T:{...T},pts:new Map(pts),t:Date.now()};
   clearTimeout(lpT);
@@ -305,7 +310,11 @@ view.addEventListener('pointerdown',e=>{
     lp.classList.add('on');lpShown=true;navigator.vibrate?.(15)},550)}
 });
 view.addEventListener('pointermove',e=>{
-  if(drag&&drag.id===e.pointerId){const p=toImg(e.clientX,e.clientY);moveMarker(drag.kind,p);return}
+  if(drag&&drag.id===e.pointerId){
+    // once it moves, the pin rides above your fingertip so you can see where it lands
+    if(!drag.lift&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6)drag.lift=1;
+    if(!drag.lift)return;const L=LIFT();
+    const p=toImg(e.clientX+drag.dx*0,e.clientY-L);moveMarker(drag.kind,p);showStem(e.clientX,e.clientY,L);return}
   if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
   const a=[...pts.values()],b=[...g0.pts.values()];
   if(a.length>=2&&b.length>=2){const d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d0=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);
@@ -316,7 +325,7 @@ view.addEventListener('pointermove',e=>{
   if(g0.T.s>1){T.x=g0.T.x+dx;T.y=g0.T.y+dy;apply()}
 });
 const up=e=>{
-  if(drag&&drag.id===e.pointerId){endDrag(drag.kind);drag=null;return}
+  if(drag&&drag.id===e.pointerId){hideGhost();if(drag.lift)endDrag(drag.kind);drag=null;return}
   clearTimeout(lpT);
   if(!pts.has(e.pointerId))return;
   const start=g0.pts.get(e.pointerId);pts.delete(e.pointerId);
@@ -341,8 +350,8 @@ function sizeMarkers(){if(!base.w)return;document.querySelectorAll('[data-sc]').
 function marker(g,kind,x,y,html){g.innerHTML=`<g data-sc data-x="${x}" data-y="${y}" data-drag="${kind}" class="mk">${html}</g>`;sizeMarkers()}
 function drawPins(){
   const p=pins[K(H().n)]||{};
-  if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],result?`<circle r="22" fill="transparent"/><circle r="6" fill="#000" stroke="#ffd23f" stroke-width="2.5"/>`:`<circle r="26" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
-  if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="26" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
+  if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],result?`<circle r="22" fill="transparent"/><circle r="6" fill="#000" stroke="#ffd23f" stroke-width="2.5"/>`:`<circle r="32" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
+  if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="32" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
   $('bHole').classList.toggle('set',!!p.hole);$('bBall').classList.toggle('set',!!p.ball);$('bRead').disabled=!(p.hole&&p.ball);updDist();placeRst();
 }
 function drawYou(){
@@ -411,8 +420,31 @@ function pin(kind){
   if(mode==='gps')toast('No GPS fix yet. Tap the map to place it',2600);else toast(kind==='hole'?'Tap where the hole is':'Tap where your ball is');
   arm(kind);
 }
+const LIFT=()=>64;
+const MK={hole:`<circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`,ball:`<circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`};
+function showStem(x,y,L,kind){
+  // a thin line from your fingertip up to the pin, plus the pin itself when dragging from a button
+  const g=$('ghost'),sv=$('ghostSvg');g.classList.add('on');
+  sv.style.left=x+'px';sv.style.top=y+'px';
+  sv.innerHTML=`<line x1="0" y1="0" x2="0" y2="${-L+12}" stroke="#ffd23f" stroke-width="2" stroke-dasharray="3 3"/><circle r="5" fill="none" stroke="#ffd23f" stroke-width="2"/>`+(kind?`<g transform="translate(0,${-L})">${MK[kind]}<circle r="20" fill="none" stroke="#ffd23f" stroke-width="1.5" stroke-dasharray="4 4"/></g>`:'');
+}
+function hideGhost(){$('ghost').classList.remove('on')}
+let bdrag=null,skipClick=false;
+for(const [id,kind] of [['bHole','hole'],['bBall','ball']]){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{bdrag={kind,id:e.pointerId,sx:e.clientX,sy:e.clientY,on:false};try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  b.addEventListener('pointermove',e=>{if(!bdrag||bdrag.id!==e.pointerId)return;
+    if(!bdrag.on&&Math.hypot(e.clientX-bdrag.sx,e.clientY-bdrag.sy)>14){bdrag.on=true;b.classList.add('arm')}
+    if(bdrag.on)showStem(e.clientX,e.clientY,LIFT(),kind)});
+  const end=e=>{if(!bdrag||bdrag.id!==e.pointerId)return;const d=bdrag;bdrag=null;hideGhost();
+    if(!d.on)return;skipClick=true;setTimeout(()=>skipClick=false,350);b.classList.remove('arm');
+    const r=view.getBoundingClientRect(),x=e.clientX,y=e.clientY-LIFT();
+    if(e.type==='pointerup'&&x>r.left&&x<r.right&&y>r.top&&y<r.bottom){const had=!!result;placeAt(kind,toImg(x,y));if(had&&pins[K(H().n)]?.hole&&pins[K(H().n)]?.ball)read()}
+    else toast('Drag onto the green to place it')};
+  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+}
 function arm(kind){arming=kind;$(kind==='hole'?'bHole':'bBall').classList.add('arm')}
-$('bHole').onclick=()=>pin('hole');$('bBall').onclick=()=>pin('ball');
+$('bHole').onclick=()=>{if(!skipClick)pin('hole')};$('bBall').onclick=()=>{if(!skipClick)pin('ball')};
 function read(){const h=H();if(!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;result=solve(h);drawResult()}
 $('bRead').onclick=()=>{$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
   fitResult()},30)};
