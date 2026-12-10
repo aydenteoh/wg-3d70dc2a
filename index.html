@@ -48,27 +48,28 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .content img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 .content svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mk{cursor:grab}
-.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:none;pointer-events:none}
+.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.92);border:1px solid var(--line);border-radius:12px;padding:7px 8px;display:none;pointer-events:none}
 .banner.on{display:block}
 .banner #bMain{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
 .banner small{color:var(--mute);font-size:14px;display:block;margin-top:4px}
 .banner svg{display:block;width:100%;max-width:420px;height:auto;margin-top:4px}
 .banner .rt{font-size:13px;color:var(--ink);margin-top:1px}
-.kp{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
-.kp>div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:6px 8px 7px}
-.kp span{display:block;font:600 12px/1.2 Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-.kp strong{display:block;font:700 38px/1 "Barlow Condensed",sans-serif;color:var(--ink);margin-top:2px;white-space:nowrap}
+.kp{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:6px}
+.kp>div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:4px 7px 5px}
+.kp strong{display:block;font:700 29px/1 "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
+.kp strong i{font-style:normal;font-size:18px;vertical-align:3px;margin-right:2px}
 .kp .s1 strong{color:var(--flag)}
-.kp em{display:block;font:600 15px/1.15 Barlow,sans-serif;font-style:normal;color:var(--ink);margin-top:3px;white-space:nowrap}
+.kp em{display:block;font:600 13px/1.15 Barlow,sans-serif;font-style:normal;color:var(--ink);margin-top:2px;white-space:nowrap}
 .banner .warn{color:#ffb4a0;font-size:13px;margin-top:6px}
-.banner .more{pointer-events:auto;margin-top:6px;background:none;border:0;color:var(--mute);font:600 13px Barlow,sans-serif;padding:6px 0;min-height:32px}
+.brow{display:flex;gap:6px;margin-top:6px}
+.banner .more{pointer-events:auto;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;color:var(--mute);font:600 13px Barlow,sans-serif;padding:0 10px;min-height:36px;white-space:nowrap}
 .banner .more::after{content:" \25BE"}.banner .more[aria-expanded=true]::after{content:" \25B4"}
 #det{border-top:1px solid var(--line);padding-top:6px}
 .kp .up strong,.kp .up .hc{color:#ff7a66}.kp .dn strong,.kp .dn .hc{color:#6cb6ff}
 .kp .up{border-color:rgba(255,122,102,.55);background:rgba(255,90,70,.10)}.kp .dn{border-color:rgba(108,182,255,.55);background:rgba(80,150,255,.10)}
 .kp .s1 em{white-space:normal}
-.fg{pointer-events:auto;display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font:600 16px/1.2 Barlow,sans-serif;cursor:pointer}
-.fg b{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--flag);display:inline}
+.fg{pointer-events:auto;display:flex;align-items:center;gap:6px;flex:1;min-height:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font:600 14px/1.15 Barlow,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
+.fg b{font:700 19px/1 "Barlow Condensed",sans-serif;color:var(--flag);display:inline}
 .fg::after{content:"\25BE";margin-left:auto;color:var(--mute)}.fg[aria-expanded=true]::after{content:"\25B4"}
 #fgd b{color:var(--flag);font-weight:700}
 #fgd{font-size:14px;color:var(--ink);margin-top:6px;line-height:1.35}#fgd svg{display:block;width:100%;max-width:340px;height:auto;margin:4px 0}
@@ -139,7 +140,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
         <g id="gAim"></g>
       </svg>
     </div>
-    <div class="banner" id="banner"><div class="kp" id="kp"></div><div class="warn" id="bWarn" hidden></div><button type="button" class="fg" id="fg" aria-expanded="false"></button><div id="fgd" hidden></div><button type="button" class="more" id="more" aria-expanded="false">Details</button><div id="det" hidden><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div></div>
+    <div class="banner" id="banner"><div class="kp" id="kp"></div><div class="warn" id="bWarn" hidden></div><div class="brow"><button type="button" class="fg" id="fg" aria-expanded="false"></button><button type="button" class="more" id="more" aria-expanded="false">Details</button></div><div id="fgd" hidden></div><div id="det" hidden><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div></div>
     <div class="toast" id="toast"></div>
     <div class="lp" id="lp" role="menu"><button data-k="hole" role="menuitem">Hole here</button><button data-k="ball" role="menuitem">Ball here</button></div>
     <button class="rst" id="rst" aria-label="Hold to clear the hole and ball pins" hidden><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="#e5484d" stroke-width="3" stroke-dasharray="132" stroke-dashoffset="132" id="rstRing"/></svg><span>↺</span></button>
@@ -382,9 +383,9 @@ function drawResult(){
   $('bWarn').textContent=warn;$('bWarn').hidden=!warn;
   const sd=Math.abs(result.side),gr=result.grade,ud=Math.abs(gr)<0.1?'':gr>0?'up':'dn';
   const hc=Math.abs(result.rise)>=1?(rise>0?'+':'\u2212')+(Math.abs(result.rise)).toFixed(1)+' m':Math.abs(rise)<2?'level':(rise>0?'+':'\u2212')+Math.abs(rise)+' cm';
-  $('kp').innerHTML=`<div class="s1"><span>Side slope</span><strong>${sd.toFixed(1)}%</strong><em>${sd<0.1?'Straight':(result.side>0?'Breaking left to right':'Breaking right to left')}</em></div>`+
-    `<div class="${ud}"><span>${ud?(ud==='up'?'Uphill':'Downhill'):'Level'}</span><strong>${Math.abs(gr).toFixed(1)}%</strong><em>plays ${result.flat.toFixed(1)} m</em></div>`+
-    `<div class="${ud}"><span>Distance</span><strong>${result.dist.toFixed(1)} m</strong><em class="hc">${hc}</em></div>`;
+  $('kp').innerHTML=`<div class="s1" aria-label="Side slope"><strong>${sd.toFixed(1)}%</strong><em>${sd<0.1?'Straight':(result.side>0?'Breaking left to right':'Breaking right to left')}</em></div>`+
+    `<div class="${ud}"><strong><i>${ud==='up'?'\u25B2':ud==='dn'?'\u25BC':''}</i>${Math.abs(gr).toFixed(1)}%</strong><em>${ud?(ud==='up'?'Uphill':'Downhill'):'Level'}<br>plays ${result.flat.toFixed(1)} m</em></div>`+
+    `<div class="${ud}" aria-label="Distance"><strong>${result.dist.toFixed(1)} m</strong><em class="hc">${hc}</em></div>`;
   drawFingers();
   const dbl=Math.sign(result.s1)!==Math.sign(result.s2)&&Math.abs(result.s1)>=0.4&&Math.abs(result.s2)>=0.4;
   if(dbl){const L=v=>`high on the ${v>0?'left':'right'} (${Math.abs(v).toFixed(1)}%)`;$('bWarn').textContent=(warn?warn+' ':'')+`Double break: ${L(result.s1)} for the first half, then ${L(result.s2)}.`;$('bWarn').hidden=false}
@@ -458,13 +459,14 @@ function fingers(){
   if(L(n)>A)return {n:1,far:true,cm:Math.round(off*100)};
   return {n,L:L(n)};
 }
+function shortArm(L){const f=L/(armLen/100);return f>=0.9?'full arm':f>=0.68?'¾ arm':f>=0.5?'½ arm':'close in'}
 function armWords(L){const f=L/(armLen/100);return f>=0.9?'arm straight out':f>=0.68?'arm ¾ out':f>=0.5?'arm half out':'hand close to your face'}
 function drawFingers(){
   const f=fingers(),dir=result.off>0?'right':'left',b=$('fg'),d=$('fgd');
   if(!f.n){b.innerHTML='Aim inside the hole';d.innerHTML='The break is less than half a cup: aim at the hole.';}
   else if(f.far){b.innerHTML=`<b>Under 1 finger</b> · ${dir} edge`;d.innerHTML=`Even one finger at full arm is too much. Aim about ${f.cm} cm outside the ${dir} edge of the hole.`}
   else{const L=Math.round(f.L*100);
-    b.innerHTML=`<b>${f.n} finger${f.n>1?'s':''}</b> · ${armWords(f.L)} · ${dir}`;
+    b.innerHTML=`<b>${f.n} finger${f.n>1?'s':''}</b> ${shortArm(f.L)} · ${dir}`;
     const fx=i=>150+(dir==='right'?1:-1)*(14+i*22);
     let svg=`<svg viewBox="0 0 300 70" aria-hidden="true"><line x1="10" y1="56" x2="290" y2="56" stroke="#5f7d69" stroke-width="2"/><ellipse cx="150" cy="56" rx="9" ry="4" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
     for(let i=0;i<f.n;i++)svg+=`<rect x="${fx(i)-10}" y="8" width="20" height="44" rx="9" fill="#e8c2a0" stroke="#13170d" stroke-width="1.5"/>`;

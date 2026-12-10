@@ -1,6 +1,6 @@
 // Offline cache. The app shell is stored on install; each course's data and green images are stored
 // the first time that course is opened, so it keeps working with no signal on the course.
-const V = 'wg-v7';
+const V = 'wg-v8';
 const FILES = ['./', 'index.html', 'courses.json', 'manifest.json', 'icon.png'];
 
 self.addEventListener('install', e => {
