@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex,nofollow">
-<title>Waterford Greens</title>
-<meta name="claude:search" content="A pocket green-reading app for an 18-hole golf course. It finds which hole you are on from your phone's location, shows your position as a dot on the green's slope map, and lets you pin the hole and your ball to draw a predicted putt line with an aim point. Dark yardage-book look with a scorecard strip of hole buttons.">
+<title>Greens</title>
+<meta name="claude:search" content="A pocket green-reading app for several Melbourne golf courses. It finds which hole you are on from your phone's location, shows your position as a dot on the green's slope map, and lets you pin the hole and your ball to draw a predicted putt line with an aim point. Dark yardage-book look with a scorecard strip of hole buttons.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,6 +29,13 @@ button{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-width:760px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
 header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-area-inset-left,0px)) 6px max(14px,env(safe-area-inset-right,0px))}
 .hole{font:700 44px/1 "Barlow Condensed",sans-serif;min-width:1.2em}
+.meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.crs{background:none;border:0;padding:2px 0;color:var(--mute);font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.crs::after{content:" \25BE"}
+.clist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.clist button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left}
+.clist button[aria-pressed=true]{border-color:var(--flag);box-shadow:inset 3px 0 0 var(--flag)}
+.clist b{display:block;font-weight:600}.clist small{display:block;color:var(--mute);font-size:13px}.clist i{font-style:normal;color:var(--mute);font-size:13px;white-space:nowrap}
 .par{font:700 20px/1 "Barlow Condensed",sans-serif;background:var(--flag);color:#13170d;border-radius:6px;padding:5px 8px 4px;white-space:nowrap}
 .dist{display:flex;gap:10px;font:700 22px/1 "Barlow Condensed",sans-serif;margin-left:auto;text-align:center}
 .dist span{display:block;font:600 12px/1.2 Barlow,sans-serif;color:var(--mute)}
@@ -97,7 +104,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
 <div class="app">
   <header>
     <div class="hole" id="hn">1</div>
-    <div class="par" id="par">Par 4</div>
+    <div class="meta"><button class="crs" id="crs" aria-label="Change course">–</button><div class="par" id="par">Par 4</div></div>
     <div class="dist" id="dist" hidden><div><span>Front</span><b id="dF">–</b></div><div><span>Middle</span><b id="dC">–</b></div><div><span>Back</span><b id="dB">–</b></div></div>
     <button class="gps" id="gps" style="margin-left:auto" aria-label="Location status. Tap to follow your position"><i></i><span id="gpsT">GPS off</span></button>
   </header>
@@ -129,6 +136,13 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
   </div>
   <nav aria-label="Holes"><div class="strip" id="strip"></div></nav>
 </div>
+<div class="sheet" id="csheet" role="dialog" aria-label="Choose course">
+  <div class="card">
+    <h2>Course</h2>
+    <div class="clist" id="clist"></div>
+    <button class="close" id="cClose">Cancel</button>
+  </div>
+</div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Settings">
   <div class="card">
     <h2>Settings</h2>
@@ -148,21 +162,25 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
 {
 const $=id=>document.getElementById(id);
 const IW=1300,IH=1958,G=9.81,CUP=0.054;
-let DATA=null,cur=0,follow=true,fix=null,fixes=[],watchId=null,arming=null,result=null,firstFix=true;
+let IDX=null,DATA=null,ROUTE=null,byN={},cur=0,follow=true,fix=null,fixes=[],watchId=null,arming=null,result=null,firstFix=true;
 const store={get(k,d){try{const v=localStorage.getItem('wg2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wg2-'+k,JSON.stringify(v))}catch(e){}}};
-let pins=store.get('pins',{}),offs=store.get('offs',{}),stimp=store.get('stimp',10),brk=store.get('brk',100),mode=store.get('mode','gps');
+let pins=store.get('pins',{}),offs=store.get('offs',{});
+// pins and dot corrections are kept per course: migrate the Waterford-only keys
+for(const o of [pins,offs])for(const k of Object.keys(o))if(/^\d+$/.test(k)){o['waterford:'+k]=o[k];delete o[k]}
+store.set('pins',pins);store.set('offs',offs);
+let stimp=store.get('stimp',10),brk=store.get('brk',100),mode=store.get('mode','gps');
 const view=$('view'),content=$('content'),img=$('img');
 
 /* ---------- geometry ---------- */
-const H=()=>DATA.holes[cur];
+const H=()=>byN[ROUTE.seq[cur]],NH=()=>ROUTE.seq.length,K=n=>DATA.key+':'+n;
 const mPer=(lat)=>[111320*Math.cos(lat*Math.PI/180),110540];
 function toPx(h,lat,lon){
   const [mx,my]=mPer(h.lat0),e=(lon-h.lon0)*mx,n=(lat-h.lat0)*my;
   const vx=e-h.pc[0],vy=-n-h.pc[1],t=h.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
-  const o=offs[h.n]||[0,0];
+  const o=offs[K(h.n)]||[0,0];
   return [h.cx+h.k*(vx*c-vy*s)+o[0],h.cy+h.k*(vx*s+vy*c)+o[1]];
 }
-function rawPx(h,lat,lon){const o=offs[h.n]||[0,0],p=toPx(h,lat,lon);return [p[0]-o[0],p[1]-o[1]]}
+function rawPx(h,lat,lon){const o=offs[K(h.n)]||[0,0],p=toPx(h,lat,lon);return [p[0]-o[0],p[1]-o[1]]}
 function metres(a,b){const [mx,my]=mPer(a[0]);return Math.hypot((b[1]-a[1])*mx,(b[0]-a[0])*my)}
 function segDist(p,a,b){const [mx,my]=mPer(p[0]);const P=[0,0],A=[(a[1]-p[1])*mx,(a[0]-p[0])*my],B=[(b[1]-p[1])*mx,(b[0]-p[0])*my];
   const dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy||1;let t=-(A[0]*dx+A[1]*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(A[0]+t*dx,A[1]+t*dy)}
@@ -177,7 +195,7 @@ function greenFCB(h,p){
 
 /* ---------- slope field ---------- */
 const fields={};
-function field(h){if(fields[h.n])return fields[h.n];const bin=atob(h.field.b64),a=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i)<<24>>24;return fields[h.n]={...h.field,a}}
+function field(h){if(fields[K(h.n)])return fields[K(h.n)];const bin=atob(h.field.b64),a=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i)<<24>>24;return fields[K(h.n)]={...h.field,a}}
 function slopeAt(F,x,y){ // px -> downhill slope vector in percent
   const fx=(x-F.x0)/F.step,fy=(y-F.y0)/F.step,i=Math.floor(fx),j=Math.floor(fy);
   if(i<0||j<0||i>=F.nx-1||j>=F.ny-1)return [0,0];
@@ -215,7 +233,7 @@ function speedFor(F,k,B,Hh,ang){
   return hi;
 }
 function solve(h){
-  const F=field(h),k=h.k,P=pins[h.n],B=[P.ball[0]/k,P.ball[1]/k],Hh=[P.hole[0]/k,P.hole[1]/k];
+  const F=field(h),k=h.k,P=pins[K(h.n)],B=[P.ball[0]/k,P.ball[1]/k],Hh=[P.hole[0]/k,P.hole[1]/k];
   const lat=a=>{const v=speedFor(F,k,B,Hh,a);return [simulate(F,k,B,Hh,a,v,false).lat,v]};
   const R=Math.PI/180;let prev=null,cands=[];
   for(let d=-40;d<=40;d+=1){const a=d*R,[l]=lat(a);if(prev&&Math.sign(prev[1])!==Math.sign(l))cands.push([prev[0],a]);prev=[a,l]}
@@ -296,11 +314,11 @@ $('zout').onclick=()=>zoomAt(1/1.6,view.clientWidth/2,view.clientHeight/2);
 
 /* ---------- markers ---------- */
 const NS='http://www.w3.org/2000/svg';
-function sizeMarkers(){document.querySelectorAll('[data-sc]').forEach(el=>{const sc=IW/base.w/T.s;el.setAttribute('transform',`translate(${el.dataset.x},${el.dataset.y}) scale(${sc})`)});
+function sizeMarkers(){if(!base.w)return;document.querySelectorAll('[data-sc]').forEach(el=>{const sc=IW/base.w/T.s;el.setAttribute('transform',`translate(${el.dataset.x},${el.dataset.y}) scale(${sc})`)});
   const pw=3.2*IW/base.w/T.s;document.querySelectorAll('.pw').forEach(p=>p.setAttribute('stroke-width',pw*(+p.dataset.w||1)))}
 function marker(g,kind,x,y,html){g.innerHTML=`<g data-sc data-x="${x}" data-y="${y}" data-drag="${kind}" class="mk">${html}</g>`;sizeMarkers()}
 function drawPins(){
-  const p=pins[H().n]||{};
+  const p=pins[K(H().n)]||{};
   if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],result?`<circle r="22" fill="transparent"/><circle r="6" fill="#000" stroke="#ffd23f" stroke-width="2.5"/>`:`<circle r="26" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
   if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="26" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
   $('bHole').classList.toggle('set',!!p.hole);$('bBall').classList.toggle('set',!!p.ball);$('bRead').disabled=!(p.hole&&p.ball);updDist();
@@ -314,7 +332,7 @@ function drawYou(){
 }
 function drawResult(){
   const g=$('gPath');drawPins();if(!result){g.innerHTML='';$('gAim').innerHTML='';$('banner').classList.remove('on');return}
-  const k=H().k,P=pins[H().n],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
+  const k=H().k,P=pins[K(H().n)],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
   const ax=result.aim[0]*k,ay=result.aim[1]*k;
   g.innerHTML=`<line class="pw" data-w="1.6" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#13170d" opacity=".55"/><line class="pw" data-w=".8" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-dasharray="6 5"/>
   <polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="#13170d" stroke-linecap="round" stroke-linejoin="round"/>
@@ -349,14 +367,14 @@ function drawResult(){
 }
 function moveMarker(kind,p){
   const h=H();
-  if(kind==='you'){if(!fix)return;const r=rawPx(h,fix.lat,fix.lon);offs[h.n]=[p[0]-r[0],p[1]-r[1]];drawYou();return}
-  pins[h.n]=pins[h.n]||{};pins[h.n][kind]=p;drawPins();
+  if(kind==='you'){if(!fix)return;const r=rawPx(h,fix.lat,fix.lon);offs[K(h.n)]=[p[0]-r[0],p[1]-r[1]];drawYou();return}
+  pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;drawPins();
 }
 function endDrag(kind){if(kind==='you'){store.set('offs',offs);toast('Dot corrected for this hole');return}store.set('pins',pins);if(result)read()}
 let tt;function toast(s,ms=2200){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
 
 /* ---------- pins ---------- */
-function placeAt(kind,p){arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));const h=H();pins[h.n]=pins[h.n]||{};pins[h.n][kind]=p;store.set('pins',pins);drawPins();result=null;drawResult();toast(kind==='hole'?'Hole pinned. Drag it to adjust':'Ball pinned. Drag it to adjust')}
+function placeAt(kind,p){arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));const h=H();pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;store.set('pins',pins);drawPins();result=null;drawResult();toast(kind==='hole'?'Hole pinned. Drag it to adjust':'Ball pinned. Drag it to adjust')}
 function pin(kind){
   if(mode==='gps'&&fix&&Date.now()-fix.t<15000&&fix.acc>10){toast(`GPS is only ±${Math.round(fix.acc)} m. Tap the map where ${kind==='hole'?'the hole is':'your ball is'}`,3000);arm(kind);return}
   if(mode==='gps'&&fix&&Date.now()-fix.t<15000){
@@ -371,14 +389,14 @@ function pin(kind){
 }
 function arm(kind){arming=kind;$(kind==='hole'?'bHole':'bBall').classList.add('arm')}
 $('bHole').onclick=()=>pin('hole');$('bBall').onclick=()=>pin('ball');
-function read(){const h=H();if(!(pins[h.n]?.hole&&pins[h.n]?.ball))return;result=solve(h);drawResult()}
+function read(){const h=H();if(!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;result=solve(h);drawResult()}
 $('bRead').onclick=()=>{$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
   fitResult()},30)};
 let more=store.get('more',false);
 function setMore(v){more=v;store.set('more',v);$('det').hidden=!v;$('more').setAttribute('aria-expanded',v);$('more').textContent=v?'Hide details':'Details';if(result){drawResult();fitResult()}}
 function fitResult(){
   // frame ball, hole, aim point and the whole path in the space below the result banner
-  if(!result)return;layout();const k=H().k,P=pins[H().n],xs=[P.ball[0],P.hole[0],result.aim[0]*k],ys=[P.ball[1],P.hole[1],result.aim[1]*k];
+  if(!result)return;layout();const k=H().k,P=pins[K(H().n)],xs=[P.ball[0],P.hole[0],result.aim[0]*k],ys=[P.ball[1],P.hole[1],result.aim[1]*k];
   for(const p of result.sim.path){xs.push(p[0]*k);ys.push(p[1]*k)}
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),bh=$('banner').offsetHeight+16;
   const W=view.clientWidth,Hv=view.clientHeight-bh,px=base.w/IW,bw=Math.max(x1-x0,120)*1.35,bhh=Math.max(y1-y0,120)*1.35;
@@ -387,24 +405,66 @@ function fitResult(){
 }
 
 /* ---------- holes ---------- */
+const imgOf=n=>`c/${DATA.key}/img/g${String(n).padStart(2,'0')}.webp`;
 function go(i,manual){
-  if(!DATA)return;i=Math.max(0,Math.min(17,i));if(manual)setFollow(false);
+  if(!DATA)return;i=Math.max(0,Math.min(NH()-1,i));if(manual)setFollow(false);
   const changed=i!==cur||!img.src;cur=i;const h=H();
-  if(changed){img.src='img/green'+String(h.n).padStart(2,'0')+'.jpg';T.s=1;result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
-  $('hn').textContent=h.n;$('par').textContent='Par '+h.par;
+  if(changed){img.src=imgOf(h.n);T.s=1;result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
+  $('hn').textContent=i+1;$('par').textContent='Par '+h.par;
   document.querySelectorAll('.strip button').forEach((b,j)=>b.setAttribute('aria-current',j===i));
   document.querySelector('.strip [aria-current=true]')?.scrollIntoView({inline:'center',block:'nearest'});
-  store.set('hole',h.n);try{history.replaceState(null,'','#h'+h.n)}catch(e){}
+  store.set('where',{c:DATA.key,r:ROUTE.id,i});try{history.replaceState(null,'',`#${DATA.key}${ROUTE.id!=='main'?'-'+ROUTE.id:''}.${i+1}`)}catch(e){}
   apply();drawPins();drawYou();drawResult();updDist();
-  [i+1,i-1].forEach(j=>{if(j>=0&&j<18){const im=new Image();im.src='img/green'+String(j+1).padStart(2,'0')+'.jpg'}});
 }
+const cIdx=key=>IDX.find(c=>c.key===key);
+const routeLabel=()=>{const c=cIdx(DATA.key);return c.name+(ROUTE.name?' · '+ROUTE.name.replace(' course',''):'')};
+let loadingKey=null;
+async function loadCourse(key,routeId,i){
+  const c=cIdx(key);if(!c)return;
+  if(!DATA||DATA.key!==key){
+    loadingKey=key;$('crs').textContent='Loading…';
+    let d;try{d=await fetch(`c/${key}/greens.json`,{cache:'no-cache'}).then(r=>r.json())}catch(e){toast('Could not load that course. Check your signal.');$('crs').textContent=DATA?routeLabel():'Choose course';loadingKey=null;return}
+    if(loadingKey!==key)return;loadingKey=null;
+    DATA=d;byN={};for(const h of d.holes)byN[h.n]=h;
+    // keep every green of this course for offline use
+    for(const h of d.holes){const im=new Image();im.src=imgOf(h.n)}
+  }
+  ROUTE=c.routes.find(r=>r.id===routeId)||c.routes[0];
+  store.set('route-'+key,ROUTE.id);
+  $('crs').textContent=routeLabel();
+  $('strip').innerHTML=ROUTE.seq.map((n,j)=>`<button type="button" data-i="${j}" aria-label="Hole ${j+1}">${j+1}</button>`).join('');
+  cur=-1;go(Math.max(0,Math.min(NH()-1,i||0)));if(fix){firstFix=true;autoHole()}
+}
+function courseList(){
+  const items=[];for(const c of IDX)for(const r of c.routes)items.push({c,r});
+  const near=c=>fix?nearestOn(c,[fix.lat,fix.lon]):null;
+  $('clist').innerHTML=items.map(({c,r})=>{const d=near(c);return `<button data-c="${c.key}" data-r="${r.id}" aria-pressed="${DATA&&DATA.key===c.key&&ROUTE.id===r.id}"><span><b>${c.name}${r.name?' · '+r.name:''}</b><small>${r.sub||c.place}</small></span><i>${d==null?'':d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'}</i></button>`}).join('');
+  $('csheet').classList.add('on');
+}
+$('crs').onclick=()=>{if(IDX)courseList()};
+$('clist').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('csheet').classList.remove('on');setFollow(false);loadCourse(b.dataset.c,b.dataset.r,0)};
+$('cClose').onclick=()=>$('csheet').classList.remove('on');
+$('csheet').onclick=e=>{if(e.target.id==='csheet')$('csheet').classList.remove('on')};
 function setFollow(on){follow=on;$('gps').classList.toggle('follow',on)}
-function nearestHole(p){let b=0,bd=1e9;DATA.holes.forEach((h,i)=>{const d=holeDist(h,p);if(d<bd){bd=d;b=i}});return [b,bd]}
-let pend=null;
+function lineDist(line,p){let d=1e9;for(let i=0;i<line.length-1;i++)d=Math.min(d,segDist(p,line[i],line[i+1]));return d}
+function nearestOn(c,p){let d=1e9;for(const n in c.lines)d=Math.min(d,lineDist(c.lines[n],p));return d}
+function nearestHole(p){let b=null,bd=1e9;for(const h of DATA.holes){const d=holeDist(h,p);if(d<bd){bd=d;b=h.n}}return [b,bd]}
+let pend=null,cpend=null;
 function autoHole(){
-  if(!fix||!DATA)return;const p=[fix.lat,fix.lon],[i,d]=nearestHole(p);
+  if(!fix||!DATA)return;const p=[fix.lat,fix.lon],[n,d]=nearestHole(p),i=ROUTE.seq.indexOf(n);
   document.querySelectorAll('.strip button').forEach((b,j)=>b.classList.toggle('here',j===i&&d<120));
-  if(!follow||d>400)return;
+  if(!follow)return;
+  if(d>150){
+    // not on this course: switch to the course you are standing on (after a few steady fixes)
+    let best=null,bd=1e9;for(const c of IDX){const dc=nearestOn(c,p);if(dc<bd){bd=dc;best=c}}
+    if(best&&best.key!==DATA.key&&bd<80){cpend=cpend&&cpend.k===best.key?{k:best.key,n:cpend.n+1}:{k:best.key,n:1};
+      if(cpend.n>=(firstFix?1:3)){cpend=null;firstFix=true;toast(`Switched to ${best.name}`);loadCourse(best.key,store.get('route-'+best.key),0)}}
+    return}
+  cpend=null;if(d>400)return;
+  if(i<0){
+    // a 27-hole course: this green is not on the chosen 18, so switch to the 18 that starts with its nine
+    const c=cIdx(DATA.key),r=c.routes.find(r=>r.seq.indexOf(n)>=0&&r.seq.indexOf(n)<9)||c.routes.find(r=>r.seq.includes(n));
+    if(r){toast(`Switched to the ${r.name}. Tap the course name to change`,3500);loadCourse(DATA.key,r.id,r.seq.indexOf(n))}return}
   if(firstFix){firstFix=false;if(i!==cur)go(i);return}
   if(i!==cur){const dc=holeDist(H(),p);if(dc-d>15){pend=pend&&pend.i===i?{i,n:pend.n+1}:{i,n:1};if(pend.n>=3){pend=null;go(i)}}}else pend=null;
 }
@@ -412,7 +472,7 @@ function updDist(){
   if(!fix||!DATA){$('dist').hidden=true;$('gps').style.marginLeft='auto';return}
   const r=greenFCB(H(),[fix.lat,fix.lon]);if(r.c>700){$('dist').hidden=true;return}
   $('dist').hidden=false;$('gps').style.marginLeft='0';
-  const P=pins[H().n],kids=$('dist').children;
+  const P=pins[K(H().n)],kids=$('dist').children;
   if(r.f<=0||r.c<12){
     // on or beside the green: distance to the pinned hole instead of front/middle/back
     const y=toPx(H(),fix.lat,fix.lon);kids[0].hidden=kids[2].hidden=true;
@@ -447,24 +507,25 @@ $('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;brk=+b.data
 const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))};
 $('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
-$('clr').onclick=()=>{delete pins[H().n];store.set('pins',pins);result=null;drawPins();drawResult();toast('Pins cleared')};
-$('rstDot').onclick=()=>{delete offs[H().n];store.set('offs',offs);drawYou();toast('Dot correction reset')};
+$('clr').onclick=()=>{delete pins[K(H().n)];store.set('pins',pins);result=null;drawPins();drawResult();toast('Pins cleared')};
+$('rstDot').onclick=()=>{delete offs[K(H().n)];store.set('offs',offs);drawYou();toast('Dot correction reset')};
 $('bMore').onclick=()=>{syncSet();$('sheet').classList.add('on')};$('sClose').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
 
 /* ---------- boot ---------- */
-$('strip').innerHTML=Array.from({length:18},(_,i)=>`<button type="button" data-i="${i}" aria-label="Hole ${i+1}">${i+1}</button>`).join('');
 $('strip').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i,true)};
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1,true);else if(e.key==='ArrowLeft')go(cur-1,true);else if(e.key==='Escape'){arming=null;$('sheet').classList.remove('on')}});
 const ro=new ResizeObserver(layout);ro.observe(view);
-addEventListener('hashchange',()=>{const m=/^#h(\d{1,2})$/.exec(location.hash);if(m&&+m[1]>=1&&+m[1]<=18&&+m[1]-1!==cur)go(+m[1]-1,true)});
-fetch('greens.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
-  DATA=d;$('loading').remove();
-  const m=/^#h(\d{1,2})$/.exec(location.hash),hn=m?+m[1]:store.get('hole',1);
-  if(m)setFollow(false);else setFollow(true);
-  cur=-1;go(Math.max(0,Math.min(17,hn-1)));startGPS();wake();
+function parseHash(){
+  let m=/^#h(\d{1,2})$/.exec(location.hash);if(m)return {c:'waterford',r:'main',i:+m[1]-1};
+  m=/^#([a-z]+)(?:-([a-z]+))?\.(\d{1,2})$/.exec(location.hash);return m?{c:m[1],r:m[2]||'main',i:+m[3]-1}:null}
+addEventListener('hashchange',()=>{const w=parseHash();if(!w||!IDX)return;if(DATA&&w.c===DATA.key&&w.r===ROUTE.id){if(w.i!==cur)go(w.i,true)}else{setFollow(false);loadCourse(w.c,w.r,w.i)}});
+fetch('courses.json',{cache:'no-cache'}).then(r=>r.json()).then(async d=>{
+  IDX=d;
+  const h=parseHash(),old=store.get('hole',null),w=h||store.get('where',null)||{c:'waterford',r:'main',i:old?old-1:0};
+  setFollow(!h);await loadCourse(w.c,w.r,w.i);$('loading')?.remove();startGPS();wake();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-}).catch(()=>{$('loading').textContent='Could not load the green data. Check your signal and reload.'});
+}).catch(()=>{$('loading').textContent='Could not load the courses. Check your signal and reload.'});
 }
 </script>
 </body>

@@ -1,7 +1,7 @@
-// Offline cache: everything the app needs, so it works with no signal on the course.
-const V = 'wg-v4';
-const FILES = ['./', 'index.html', 'greens.json', 'manifest.json', 'icon.png',
-  ...Array.from({ length: 18 }, (_, i) => `img/green${String(i + 1).padStart(2, '0')}.jpg`)];
+// Offline cache. The app shell is stored on install; each course's data and green images are stored
+// the first time that course is opened, so it keeps working with no signal on the course.
+const V = 'wg-v5';
+const FILES = ['./', 'index.html', 'courses.json', 'manifest.json', 'icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -23,6 +23,10 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true })));
   } else {
-    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request)));
+    // images: from the cache, else fetch once and keep
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(m => m || fetch(e.request).then(r => {
+      if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); }
+      return r;
+    })));
   }
 });
