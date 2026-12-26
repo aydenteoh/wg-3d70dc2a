@@ -145,6 +145,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
         <g id="gHole"></g>
         <g id="gBall"></g>
         <g id="gAim"></g>
+        <g id="gSpot"></g>
       </svg>
     </div>
     <div class="banner" id="banner"><div class="kp" id="kp"></div><div class="warn" id="bWarn" hidden></div><div class="brow"><button type="button" class="fg" id="fg" aria-expanded="false"></button><button type="button" class="more" id="more" aria-expanded="false">Details</button></div><div id="fgd" hidden></div><div id="det" hidden><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div></div>
@@ -192,6 +193,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <div class="seg" id="arm"></div>
     <label>This hole</label>
     <div class="seg"><button id="clr">Clear hole and ball pins</button><button id="rstDot">Reset my dot correction</button></div>
+    <p>Tap anywhere on the map for the carry from where you are standing. Drag the target to move it, tap it to remove it.</p>
     <p>Drag the 1 Pin hole or 2 Pin ball button up onto the map to drop it exactly where you want, or long-press the map. Pins can always be dragged: the pin rides just above your fingertip so you can see it. If your blue dot is off, drag it to where you are standing: the app remembers that correction for this hole. Phone GPS is good to a few metres, so nudge the hole and ball pins to match what you see.</p>
     <button class="close" id="sClose">Done</button>
   </div>
@@ -223,10 +225,10 @@ function metres(a,b){const [mx,my]=mPer(a[0]);return Math.hypot((b[1]-a[1])*mx,(
 function segDist(p,a,b){const [mx,my]=mPer(p[0]);const P=[0,0],A=[(a[1]-p[1])*mx,(a[0]-p[0])*my],B=[(b[1]-p[1])*mx,(b[0]-p[0])*my];
   const dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy||1;let t=-(A[0]*dx+A[1]*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(A[0]+t*dx,A[1]+t*dy)}
 function holeDist(h,p){let d=1e9;for(let i=0;i<h.line.length-1;i++)d=Math.min(d,segDist(p,h.line[i],h.line[i+1]));for(const g of h.green)d=Math.min(d,metres(p,g));return d}
-function greenFCB(h,p){
-  const [mx,my]=mPer(p[0]),c=h.green.reduce((a,g)=>[a[0]+g[0]/h.green.length,a[1]+g[1]/h.green.length],[0,0]);
-  const C=[(c[1]-p[1])*mx,(c[0]-p[0])*my],L=Math.hypot(...C),u=[C[0]/L,C[1]/L];
-  let f=1e9,b=-1e9;const pts=h.green.map(g=>[(g[1]-p[1])*mx,(g[0]-p[0])*my]);
+function greenFCB(h,p){ // front, middle, back of the green as drawn, so they agree with the depth lines and the carry
+  const y=toPx(h,p[0],p[1]),pts=h.outline.map(q=>[(q[0]-y[0])/h.k,(q[1]-y[1])/h.k]);
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),C=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2],L=Math.hypot(...C)||1,u=[C[0]/L,C[1]/L];
+  let f=1e9,b=-1e9;
   for(let i=0;i<pts.length;i++){const A=pts[i],B=pts[(i+1)%pts.length];for(let t=0;t<=1;t+=.1){const q=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];const al=q[0]*u[0]+q[1]*u[1],pe=Math.abs(q[0]*u[1]-q[1]*u[0]);if(pe<3){f=Math.min(f,al);b=Math.max(b,al)}}}
   return {f:f<1e8?f:L,c:L,b:b>-1e8?b:L};
 }
@@ -298,7 +300,7 @@ function layout(){
 }
 function clampT(){const W=view.clientWidth,Hh=view.clientHeight,w=base.w*T.s,h=base.h*T.s;
   T.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,T.x));T.y=h<=Hh?(Hh-h)/2:Math.min(0,Math.max(Hh-h,T.y))}
-function apply(){if(T.s<=1.001){T.s=1;T.x=base.x;T.y=base.y}else clampT();content.style.width=base.w*T.s+'px';content.style.height=base.h*T.s+'px';content.style.transform=`translate(${T.x}px,${T.y}px)`;sizeMarkers();queueMap()}
+function apply(){if(T.s<=1.001){T.s=1;T.x=base.x;T.y=base.y}else clampT();content.style.width=base.w*T.s+'px';content.style.height=base.h*T.s+'px';content.style.transform=`translate(${T.x}px,${T.y}px)`;sizeMarkers();drawSpot();queueMap()}
 function zoomAt(f,cx,cy){const s=Math.max(1,Math.min(12,T.s*f));if(T.s===1){T.x=base.x;T.y=base.y}T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;apply()}
 function toImg(clientX,clientY){const r=content.getBoundingClientRect();return [(clientX-r.left)/r.width*IW,(clientY-r.top)/r.height*IH]}
 function zoomTo(px,py,s){const W=view.clientWidth,Hh=view.clientHeight;T.s=s;T.x=W/2-px/IW*base.w*s;T.y=Hh/2-py/IH*base.h*s;apply()}
@@ -419,8 +421,9 @@ view.addEventListener('pointermove',e=>{
   const dx=e.clientX-b[0][0],dy=e.clientY-b[0][1];if(Math.hypot(dx,dy)>8){moved=true;clearTimeout(lpT)}
   if(g0.T.s>1){T.x=g0.T.x+dx;T.y=g0.T.y+dy;apply()}
 });
+const dblZoom=e=>{const r=view.getBoundingClientRect();T.s>1.4?(T.s=1,apply()):zoomAt(2.5,e.clientX-r.left,e.clientY-r.top);lastTap=0};
 const up=e=>{
-  if(drag&&drag.id===e.pointerId){hideGhost();if(drag.lift)endDrag(drag.kind);drag=null;return}
+  if(drag&&drag.id===e.pointerId){hideGhost();if(drag.lift)endDrag(drag.kind);else if(drag.kind==='spot'&&e.type==='pointerup'){if(Date.now()-lastTap<300){dblZoom(e);setSpot(spotWas)}else setSpot(null)}drag=null;return}
   clearTimeout(lpT);
   if(!pts.has(e.pointerId))return;
   const start=g0.pts.get(e.pointerId);pts.delete(e.pointerId);
@@ -430,7 +433,8 @@ const up=e=>{
   if(!moved&&dt<350){
     const now=Date.now();
     if(arming){placeAt(arming,toImg(e.clientX,e.clientY));return}
-    if(now-lastTap<300){const r=view.getBoundingClientRect();T.s>1.4?(T.s=1,apply()):zoomAt(2.5,e.clientX-r.left,e.clientY-r.top);lastTap=0}else lastTap=now;
+    if(now-lastTap<300){dblZoom(e);setSpot(spotWas)}
+    else{lastTap=now;spotWas=spot;const p=toImg(e.clientX,e.clientY);if(!result&&p[0]>=0&&p[1]>=0&&p[0]<=IW&&p[1]<=IH)setSpot(p)}
   }else if(g0.T.s===1&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&dt<600){go(cur+(dx<0?1:-1),true)}
 };
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
@@ -496,12 +500,37 @@ function drawResult(){
   $('rulerT').textContent=cm<4?'Inside the cup':`${cups<1?'Less than 1':cups.toFixed(1)} cup${cups>=1.05?'s':''} ${side} · each tick is one cup (10.8 cm)`;
   $('banner').classList.add('on');placeRst();
 }
+/* ---------- landing spot: tap the map for the carry from where you stand ---------- */
+let spot=null,spotWas=null;
+function carryTo(h,p){ // metres from you to a point on the map; null without GPS or when you are nowhere near this hole
+  if(!fix)return null;const y=toPx(h,fix.lat,fix.lon),d=Math.hypot(y[0]-p[0],y[1]-p[1])/h.k;return d<700?d:null}
+function groundAt(h,p){
+  if((h.bunkers||[]).some(b=>inPoly(b,...p)))return {t:'Bunker'};
+  if((h.nodata||[]).some(b=>inPoly(b,...p)))return {t:'No slope data'};
+  let s;if(inPoly(h.outline,...p))s=slopeAt(field(h),...p);
+  else{const A=aroundOf(h);if(!A)return {t:'Off green'};s=slopeAt(A.F,...p)}
+  const v=Math.hypot(...s);if(v<.05)return {t:'Off green'};
+  return {t:inPoly(h.outline,...p)?v.toFixed(1)+'%':v>=5.8?'6%+':'about '+Math.round(v)+'%',a:Math.atan2(s[1],s[0])*180/Math.PI};
+}
+function drawSpot(){
+  const g=$('gSpot');if(!spot||!DATA){g.innerHTML='';return}
+  const h=H(),d=carryTo(h,spot),q=groundAt(h,spot),front=(Math.max(...h.outline.map(p=>p[1]))-spot[1])/h.k;
+  const big=d==null?`${Math.abs(front).toFixed(0)} m`:d<20?d.toFixed(1)+' m':Math.round(d)+' m';
+  const sub=d==null?(front>=0?'past the front':'short of front'):fix.acc>10?`GPS ±${Math.round(fix.acc)} m`:'from you';
+  // keep the label on screen: above the spot, or below it near the top edge
+  const z=base.w*T.s/IW,sx=spot[0]*z+T.x,sy=spot[1]*z+T.y,w=112,x=Math.max(w/2+6-sx,Math.min(view.clientWidth-w/2-6-sx,0)),up=sy>100,y=up?-88:22;
+  marker(g,'spot',spot[0],spot[1],`<circle r="30" fill="transparent"/><circle r="13" fill="none" stroke="#13170d" stroke-width="6"/><circle r="13" fill="none" stroke="#fff" stroke-width="3"/><circle r="3.5" fill="#fff" stroke="#13170d" stroke-width="1.5"/>
+    <g transform="translate(${x},${y})"><rect x="${-w/2}" width="${w}" height="66" rx="10" fill="#0b1a12" stroke="#fff" stroke-width="1.5"/><text y="26" text-anchor="middle" fill="#fff" style="font:700 26px 'Barlow Condensed',sans-serif">${big}</text><text y="41" text-anchor="middle" fill="#b9c7bd" style="font:600 12.5px Barlow,sans-serif">${sub}</text>
+    <text x="${q.a==null?0:-9}" y="58" text-anchor="middle" fill="#ffd23f" style="font:600 14px Barlow,sans-serif">${q.t}</text>${q.a==null?'':`<g transform="translate(${10+q.t.length*3.6},53.5) rotate(${q.a})"><path d="M-7 0H3" stroke="#ffd23f" stroke-width="2.4"/><path d="M8 0L1 -4.5V4.5Z" fill="#ffd23f"/></g>`}</g>`);
+}
+function setSpot(p){spot=p;drawSpot();if(p)navigator.vibrate?.(8)}
 function moveMarker(kind,p){
   const h=H();
+  if(kind==='spot'){spot=p;drawSpot();return}
   if(kind==='you'){if(!fix)return;const r=rawPx(h,fix.lat,fix.lon);offs[K(h.n)]=[p[0]-r[0],p[1]-r[1]];drawYou();return}
   pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;drawPins();
 }
-function endDrag(kind){if(kind==='you'){store.set('offs',offs);toast('Dot corrected for this hole');return}store.set('pins',pins);if(result)read()}
+function endDrag(kind){if(kind==='spot')return;if(kind==='you'){store.set('offs',offs);toast('Dot corrected for this hole');return}store.set('pins',pins);if(result)read()}
 let tt;function toast(s,ms=2200){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
 
 /* ---------- pins ---------- */
@@ -543,7 +572,7 @@ for(const [id,kind] of [['bHole','hole'],['bBall','ball']]){
 }
 function arm(kind){arming=kind;$(kind==='hole'?'bHole':'bBall').classList.add('arm')}
 $('bHole').onclick=()=>{if(!skipClick)pin('hole')};$('bBall').onclick=()=>{if(!skipClick)pin('ball')};
-function read(){const h=H();if(!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;result=solve(h);drawResult()}
+function read(){const h=H();if(!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;result=solve(h);setSpot(null);drawResult()}
 $('bRead').onclick=()=>{$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
   fitResult()},30)};
 let fw=store.get('fw',1.8),armLen=store.get('arm',65),fgOpen=store.get('fgopen',false);
@@ -602,7 +631,7 @@ const imgOf=n=>`c/${DATA.key}/img/g${String(n).padStart(2,'0')}.webp`;
 function go(i,manual){
   if(!DATA)return;i=Math.max(0,Math.min(NH()-1,i));if(manual)setFollow(false);
   const changed=i!==cur||!img.src;cur=i;const h=H();
-  if(changed){img.src=imgOf(h.n);T.s=1;result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
+  if(changed){img.src=imgOf(h.n);T.s=1;result=null;spot=spotWas=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
   $('hn').textContent=i+1;$('par').textContent='Par '+h.par;
   document.querySelectorAll('.strip button').forEach((b,j)=>b.setAttribute('aria-current',j===i));
   document.querySelector('.strip [aria-current=true]')?.scrollIntoView({inline:'center',block:'nearest'});
@@ -679,7 +708,7 @@ function updDist(){
 function onFix(lat,lon,acc){
   fix={lat,lon,acc,t:Date.now()};fixes.push(fix);fixes=fixes.filter(f=>Date.now()-f.t<10000);
   const g=$('gps');g.classList.toggle('ok',acc<=8);g.classList.toggle('weak',acc>8);$('gpsT').textContent='±'+Math.round(acc)+' m';
-  autoHole();drawYou();updDist();
+  autoHole();drawYou();drawSpot();updDist();
 }
 window.wgSim=(lat,lon,acc=4)=>{watchId=-1;onFix(lat,lon,acc)};
 function startGPS(){
