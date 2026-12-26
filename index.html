@@ -320,6 +320,29 @@ function shapeOf(h){
   c.putImageData(im,0,0);
   return shapes[key]={heat,x0,y0,w:w*R,h:ht*R,path:loopPath(o),bunkers:(h.bunkers||[]).map(loopPath),gaps:(h.nodata||[]).map(loopPath),cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2,grid:{}};
 }
+// slopes around the green (what a short or wide approach does): decoded once per hole, tinted darker than the green itself
+const arounds={};
+function aroundOf(h){
+  const key=K(h.n);if(key in arounds)return arounds[key];if(!h.around)return arounds[key]=null;
+  const A=h.around,bin=atob(A.b64),a=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i)<<24>>24;
+  const F={...A,a},c=document.createElement('canvas');c.width=A.nx;c.height=A.ny;const x=c.getContext('2d'),im=x.createImageData(A.nx,A.ny);
+  for(let i=0;i<A.nx*A.ny;i++){const v=Math.hypot(a[i*2],a[i*2+1])/10;if(!v)continue;const q=rampAt(v);im.data.set([q[0],q[1],q[2],255],i*4)}
+  x.putImageData(im,0,0);return arounds[key]={F,heat:c,grid:{}};
+}
+function aroundGrid(h,A,S,m){
+  if(A.grid[m])return A.grid[m];
+  const g=.9144*h.k*m,F=A.F,N=[],n=Math.ceil(IH/g);
+  for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const x=S.cx+i*g,y=S.cy+j*g;if(x<0||y<0||x>=IW||y>=IH||inPoly(h.outline,x,y)||edgeDist(h.outline,x,y)<g*.42)continue;
+    const q=(Math.round(y/F.step)*F.nx+Math.round(x/F.step))*2;if(!F.a[q]&&!F.a[q+1])continue;
+    if((h.bunkers||[]).some(b=>inPoly(b,x,y)||edgeDist(b,x,y)<g*.35))continue;
+    const s=[F.a[q]/10,F.a[q+1]/10],v=Math.hypot(s[0],s[1]);N.push({x,y,ux:s[0]/v,uy:s[1]/v,v})}
+  return A.grid[m]=N;
+}
+function arrow(c,x,y,ux,uy,L,lw,hd){
+  const tx=x+ux*L,ty=y+uy*L,bx=tx-ux*hd*1.5,by=ty-uy*hd*1.5;
+  c.lineWidth=lw;c.beginPath();c.moveTo(x-ux*L,y-uy*L);c.lineTo(bx,by);c.stroke();
+  c.beginPath();c.moveTo(tx,ty);c.lineTo(bx-uy*hd,by+ux*hd);c.lineTo(bx+uy*hd,by-ux*hd);c.fill();
+}
 function gridOf(h,S,m){
   // arrows and numbers on a grid of 3 ft x m, kept off the outer edge where the source has no readings
   if(S.grid[m])return S.grid[m];
@@ -336,21 +359,30 @@ function drawMap(){
   if(mapC.width!==Math.round(W*dpr)||mapC.height!==Math.round(V*dpr)){mapC.width=Math.round(W*dpr);mapC.height=Math.round(V*dpr)}
   const z=base.w*T.s/IW;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,V);
   c.setTransform(dpr*z,0,0,dpr*z,dpr*T.x,dpr*T.y);c.lineJoin='round';
+  const A=aroundOf(h);if(A){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.globalAlpha=.42;const q=A.F.step;c.drawImage(A.heat,-q/2,-q/2,A.F.nx*q,A.F.ny*q);c.globalAlpha=1}
   for(const b of S.bunkers){c.fillStyle='#e9d6a4';c.fill(b);c.strokeStyle='#b99f62';c.lineWidth=1.5/z;c.stroke(b)}
   c.save();c.clip(S.path);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(S.heat,S.x0,S.y0,S.w,S.h);
   // the outer strip has no readings of its own, so fade it to a plain fringe
   c.strokeStyle='rgba(126,168,112,.45)';c.lineWidth=1.3*h.k;c.stroke(S.path);c.strokeStyle='#7ea870';c.lineWidth=.7*h.k;c.stroke(S.path);
   for(const g of S.gaps){c.save();c.clip(g);c.fillStyle='#8d948f';c.fillRect(S.x0,S.y0,S.w,S.h);c.strokeStyle='#6d746f';c.lineWidth=3/z;c.beginPath();for(let q=-S.h;q<S.w;q+=11/z){c.moveTo(S.x0+q,S.y0+S.h);c.lineTo(S.x0+q+S.h,S.y0)}c.stroke();c.restore()}
   c.restore();c.strokeStyle='#fff';c.lineWidth=2/z;c.stroke(S.path);
-  const m=[.5,.75,1,1.5,2,3,4,6].find(q=>.9144*h.k*q*z>=24.5*Math.min(1.6,T.s**.45))||6,g=.9144*h.k*m*z,L=Math.min(17,g*.36),fs=Math.max(12,Math.min(20,g*.45)),lw=Math.max(1.8,Math.min(3.4,L*.2)),hd=Math.max(3.6,Math.min(7,L*.42));
+  const m=[.5,.75,1,1.5,2,3,4,6].find(q=>.9144*h.k*q*z>=17.5*Math.min(2.2,T.s**.7))||6,g=.9144*h.k*m*z,L=Math.min(17,g*.38),fs=Math.max(11.5,Math.min(20,g*.45)),lw=Math.max(1.6,Math.min(3.4,L*.2)),hd=Math.max(3.1,Math.min(7,L*.44));
   c.setTransform(dpr,0,0,dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.font=`700 ${fs}px "Barlow Condensed",sans-serif`;c.lineCap='butt';
+  if(A){c.fillStyle=c.strokeStyle='rgba(255,255,255,.8)';for(const n of aroundGrid(h,A,S,m)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)arrow(c,x,y,n.ux,n.uy,L*.85,lw*.9,hd*.9)}}
   for(const n of gridOf(h,S,m)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x<-20||y<-20||x>W+20||y>V+20)continue;
     c.fillStyle=c.strokeStyle=n.v>4.3?'#fff':'#16241a';
     if(n.num){c.fillText(n.v.toFixed(1),x,y+.5);continue}
     if(n.v<.15){c.beginPath();c.arc(x,y,2.2,0,7);c.fill();continue}
-    const ux=n.ux,uy=n.uy,tx=x+ux*L,ty=y+uy*L,bx=tx-ux*hd*1.5,by=ty-uy*hd*1.5;
-    c.lineWidth=lw;c.beginPath();c.moveTo(x-ux*L,y-uy*L);c.lineTo(bx,by);c.stroke();
-    c.beginPath();c.moveTo(tx,ty);c.lineTo(bx-uy*hd,by+ux*hd);c.lineTo(bx+uy*hd,by-ux*hd);c.fill()}
+    arrow(c,x,y,n.ux,n.uy,L,lw,hd)}
+  if(!result)depthScale(h,S,c,z,W,V);
+}
+// metres on from the front edge, along the approach: with the Front distance this gives the carry to any part of the green
+function depthScale(h,S,c,z,W,V){
+  const ys=h.outline.map(p=>p[1]),front=Math.max(...ys),back=Math.min(...ys),X=y=>{const r=[];for(let i=0,o=h.outline,j=o.length-1;i<o.length;j=i++)if((o[i][1]>y)!=(o[j][1]>y))r.push(o[i][0]+(y-o[i][1])*(o[j][0]-o[i][0])/(o[j][1]-o[i][1]));return r};
+  c.font='700 13px "Barlow Condensed",sans-serif';
+  for(let d=5;front-d*h.k>back;d+=5){const y=front-d*h.k,py=y*z+T.y,r=X(y);if(!r.length||py<8||py>V-8)continue;
+    const a=Math.min(...r)*z+T.x,b=Math.max(...r)*z+T.x;c.strokeStyle='rgba(20,30,24,.4)';c.lineWidth=1;c.setLineDash([5,4]);c.beginPath();c.moveTo(a,py);c.lineTo(b,py);c.stroke();c.setLineDash([]);
+    for(const x of [Math.max(17,a-17),Math.min(W-17,b+17)]){c.fillStyle='rgba(11,26,18,.92)';c.beginPath();c.roundRect?c.roundRect(x-15,py-8.5,30,17,5):c.rect(x-15,py-8.5,30,17);c.fill();c.fillStyle='#fff';c.fillText(d+' m',x,py+.5)}}
 }
 document.fonts?.ready.then(queueMap);document.fonts?.load?.('700 14px "Barlow Condensed"').then(queueMap).catch(()=>{});
 document.querySelector('#key i').style.background='linear-gradient(90deg,'+[0,1,2,3,4,5,6].map(v=>`rgb(${rampAt(v)}) ${v/6*100}%`)+')';
@@ -361,7 +393,7 @@ const pts=new Map();let g0=null,drag=null,lastTap=0,moved=false,lpT=null,lpShown
 const lp=$('lp'),hideLp=()=>{lp.classList.remove('on');lpShown=false};
 lp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&lpAt){const had=!!result;placeAt(b.dataset.k,lpAt);hideLp();if(had)read()}});
 view.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.lp'))return;
+  if(e.target.closest('.lp,button'))return;   // buttons over the map keep their own taps
   if(lpShown){hideLp();return}
   const mk=e.target.closest('[data-drag]');
   if(mk){const c=mk.getBoundingClientRect();drag={kind:mk.dataset.drag,id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:(c.left+c.width/2)-e.clientX,dy:(c.top+c.height/2)-e.clientY,lift:0};cap(e.pointerId);e.preventDefault();return}
