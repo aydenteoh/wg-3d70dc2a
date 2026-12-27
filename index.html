@@ -430,7 +430,7 @@ let arrows=new Map(),drClock=0,drStop=Infinity,arrowN=0;
 function addArrow(col,lw,hd,x,y,ux,uy,L,v,a,open){
   if(open){lw*=.92;hd*=.86}
   const k=col+lw.toFixed(2)+a+(L?'':'o');let g=arrows.get(k);if(!g)arrows.set(k,g={col,lw,a,open,dot:!L,q:[]});
-  g.q.push({x,y,ux,uy,L,hd,per:3-1.5*Math.min(1,v/6),wait:arrowN++*.618%1});
+  g.q.push({x,y,ux,uy,L,hd,per:1/Math.min(1.2,.1+.15*v),wait:arrowN++*.618%1*1.5}); // seconds per loop, from the slope: 1% 4 s, 2% 2.5 s, 4% 1.4 s, 6% 1 s
 }
 function paintArrows(){
   const c=acx,dpr=Math.min(3,devicePixelRatio||1),e=!result&&drClock;
@@ -441,7 +441,7 @@ function paintArrows(){
     // each arrow flows downhill inside its own space: the tip is cropped at the front while the tail comes back in from behind
     const H=g.open?null:[];
     for(const n of g.q){
-      const {x,y,ux,uy,L,hd}=n,t=e?Math.max(0,Math.min(drClock/n.per-n.wait,Math.ceil(drStop/n.per-n.wait))):0,P=2*L+Math.max(4,L*.6),f=(t%1)*P,
+      const {x,y,ux,uy,L,hd}=n,t=e?Math.max(0,Math.min((drClock-n.wait)/n.per,Math.ceil((drStop-n.wait)/n.per))):0,P=2*L+Math.max(4,L*.6),f=(t%1)*P,
         X=(a,b)=>x+ux*a-uy*b,Y=(a,b)=>y+uy*a+ux*b;
       for(const d of f?[f,f-P]:[0]){
         const tip=L+d,neck=tip-hd*1.5,s0=Math.max(-L,d-L),s1=Math.min(L,g.open?tip:neck);
@@ -682,7 +682,7 @@ function drift(now){
   const dt=drLast?Math.min(.1,(now-drLast)/1000):0;drLast=now;drClock+=dt;
   const on=now-drSince<10000;
   if(!on&&drStop===Infinity)drStop=drClock;             // time is up: every arrow finishes its loop and stops whole
-  if(drClock>drStop+3.1){drClock=0;drStop=Infinity}
+  if(drClock>drStop+8.5){drClock=0;drStop=Infinity}
   paintArrows();if(on||drClock)drRaf=requestAnimationFrame(drift);
 }
 function kick(){clearTimeout(drT);drT=setTimeout(()=>{if(result||!drClock){drClock=0;drStop=Infinity}if(result)return;drSince=performance.now();if(!drRaf&&canDrift()){drLast=0;drRaf=requestAnimationFrame(drift)}},320)}
