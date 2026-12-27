@@ -102,8 +102,12 @@ button{transition:transform .08s,filter .08s}
 button:active{transform:scale(.95);filter:brightness(var(--press))}
 @keyframes blink{0%{box-shadow:0 0 0 0 rgba(255,210,63,.9);filter:brightness(1.5)}100%{box-shadow:0 0 0 12px rgba(255,210,63,0);filter:none}}
 .blink{animation:blink .45s ease-out}
-.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--flag);border-radius:999px;padding:8px 16px;font-size:15px;white-space:nowrap;display:none;pointer-events:none;max-width:94%}
-.toast.on{display:block}
+/* messages: a thin full-width strip under the header; whatever sits at the top of the map slides down while it shows */
+.toast{position:absolute;left:0;right:0;top:0;background:var(--flag);color:var(--acink);padding:4px 12px;font:600 14px/19px Barlow,sans-serif;text-align:center;pointer-events:none;translate:0 -101%;visibility:hidden;transition:translate .16s ease-out,visibility 0s .16s}
+.toast.on{translate:0 0;visibility:visible;transition:translate .16s ease-out}
+.view>.banner,.view>.rst,.view>.hnote{transition:translate .16s ease-out}
+.view.say>.banner,.view.say>.rst,.view.say>.hnote{translate:0 var(--say,27px)}
+@media (prefers-reduced-motion:reduce){.toast,.toast.on,.view>.banner,.view>.rst,.view>.hnote{transition:none}}
 .hnote{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--glass);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:7px 13px;font-size:14.5px;line-height:1.3;text-align:center;pointer-events:none}
 .banner.on~.hnote{display:none}
 .rst:not([hidden])~.hnote{left:66px;transform:none;max-width:calc(100% - 78px)}
@@ -170,7 +174,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     </div>
     <div class="banner" id="banner"><div class="kp" id="kp"></div><div class="warn" id="bWarn" hidden></div><div class="brow"><button type="button" class="fg" id="fg" aria-expanded="false"></button><button type="button" class="more" id="more" aria-expanded="false">Details</button></div><div id="fgd" hidden></div><div id="det" hidden><b id="bMain"></b><svg id="ruler" viewBox="0 0 300 32" aria-hidden="true"></svg><div class="rt" id="rulerT"></div><small id="bSub"></small></div></div>
     <div class="key" id="key" aria-label="Colour key: slope in percent"><i></i><div><span>0</span><span>2</span><span>4</span><span>6%+</span></div></div>
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status"></div>
     <div class="lp" id="lp" role="menu"><button data-k="hole" role="menuitem">Hole here</button><button data-k="ball" role="menuitem">Ball here</button></div>
     <button class="rst" id="rst" aria-label="Hold to clear the hole and ball pins" hidden><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="#e5484d" stroke-width="3" stroke-dasharray="132" stroke-dashoffset="132" id="rstRing"/></svg><span>↺</span></button>
     <div class="hnote" id="hnote" hidden></div>
@@ -627,7 +631,7 @@ function moveMarker(kind,p){
   pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;drawPins();
 }
 function endDrag(kind){if(kind==='spot')return;if(kind==='you'){store.set('offs',offs);toast('Dot corrected for this hole');return}store.set('pins',pins);if(result)read()}
-let tt;function toast(s,ms=2200){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+let tt;function toast(s,ms=2200){const t=$('toast');t.textContent=s;view.style.setProperty('--say',t.offsetHeight+'px');t.classList.add('on');view.classList.add('say');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('on');view.classList.remove('say')},ms)}
 
 /* ---------- pins ---------- */
 function placeAt(kind,p){arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));const h=H();pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;store.set('pins',pins);drawPins();result=null;drawResult();toast(kind==='hole'?'Hole pinned. Drag it to adjust':'Ball pinned. Drag it to adjust')}
