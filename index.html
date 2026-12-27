@@ -161,6 +161,8 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
   <div class="view" id="view">
     <div class="loading" id="loading">Loading greens…</div>
     <canvas class="map" id="map" role="img" aria-label="Slope map of the green, viewed from the fairway"></canvas>
+    <canvas class="map" id="mapA" aria-hidden="true"></canvas>
+    <canvas class="map" id="mapN" aria-hidden="true"></canvas>
     <div class="content" id="content">
       <img id="img" alt="Slope map of the green, viewed from the fairway">
       <svg id="svg" viewBox="0 0 1300 1958" aria-hidden="true">
@@ -169,6 +171,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
         <g id="gHole"></g>
         <g id="gBall"></g>
         <g id="gAim"></g>
+        <g id="gRoll" pointer-events="none"></g>
         <g id="gSpot"></g>
       </svg>
     </div>
@@ -211,6 +214,8 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <div class="seg" id="looks"><button data-l="heat">Heat Map</button><button data-l="book">Yardage Book</button><button data-l="contour">Contour Map</button></div>
     <label>Green picture</label>
     <div class="seg" id="pic"><button data-p="0">Drawn map</button><button data-p="1">Original photo</button></div>
+    <label>Movement</label>
+    <div class="seg" id="motion"><button data-v="1">Moving</button><button data-v="0">Static</button></div>
     <label>Place pins using</label>
     <div class="seg" id="mode"><button data-m="gps">My GPS position</button><button data-m="tap">Tap on the map</button></div>
     <label>Course</label>
@@ -327,9 +332,18 @@ function layout(){
   apply();
 }
 function clampT(){const W=view.clientWidth,Hh=view.clientHeight,w=base.w*T.s,h=base.h*T.s;
-  T.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,T.x));T.y=h<=Hh?(Hh-h)/2:Math.min(0,Math.max(Hh-h,T.y))}
-function apply(){if(T.s<=1.001){T.s=1;T.x=base.x;T.y=base.y}else clampT();content.style.width=base.w*T.s+'px';content.style.height=base.h*T.s+'px';content.style.transform=`translate(${T.x}px,${T.y}px)`;sizeMarkers();drawSpot();queueMap()}
-function zoomAt(f,cx,cy){const s=Math.max(1,Math.min(12,T.s*f));if(T.s===1){T.x=base.x;T.y=base.y}T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;apply()}
+  T.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,T.x));const up=result?cardH+40:0,mid=(Hh-h)/2;T.y=h<=Hh?Math.min(mid+up,Math.max(mid,T.y)):Math.min(up,Math.max(Hh-h,T.y))}
+// a putt read never changes the zoom. If the result card would cover the hole or ball, the map slides down just enough to show them
+let cardH=0,slid=0,slidKey=null;
+function slideFor(y){
+  const P=result&&pins[K(H().n)];if(!P||!P.hole||!P.ball)return 0;
+  const z=base.h*T.s/IH,W=view.clientWidth,V=view.clientHeight,on=[P.hole,P.ball].map(p=>[p[0]*z+T.x,p[1]*z+y]).filter(p=>p[0]>0&&p[0]<W&&p[1]>-8&&p[1]<V);
+  if(!on.length)return 0;
+  return Math.max(0,Math.min(Math.max(...on.map(p=>cardH+(p[0]<66?74:28)-p[1])),V-20-Math.max(...on.map(p=>p[1]))));
+}
+function keepInView(){cardH=$('banner').offsetHeight;if(slidKey&&slidKey[0]===result&&slidKey[1]===cardH)return;slidKey=[result,cardH];T.y-=slid;slid=T.s>1?slideFor(T.y):0;T.y+=slid;apply()}
+function apply(){if(T.s<=1.001){T.s=1;T.x=base.x;slid=slideFor(base.y);T.y=base.y+slid}else clampT();content.style.width=base.w*T.s+'px';content.style.height=base.h*T.s+'px';content.style.transform=`translate(${T.x}px,${T.y}px)`;sizeMarkers();drawSpot();queueMap()}
+function zoomAt(f,cx,cy){const s=Math.max(1,Math.min(12,T.s*f));if(T.s===1&&!result){T.x=base.x;T.y=base.y}slid=0;T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;apply()}
 function toImg(clientX,clientY){const r=content.getBoundingClientRect();return [(clientX-r.left)/r.width*IW,(clientY-r.top)/r.height*IH]}
 function zoomTo(px,py,s){const W=view.clientWidth,Hh=view.clientHeight;T.s=s;T.x=W/2-px/IW*base.w*s;T.y=Hh/2-py/IH*base.h*s;apply()}
 
@@ -349,7 +363,7 @@ const LOOKS={
   contour:{name:'Contour Map',bar:'#24332c',R:4,height:true,tint:0,bunk:['#f3e3b3','#cdb878'],edge:'#22302b',fringe:null,arrow:()=>'#22302b',out:v=>v<2?'#93a088':v<4?'#75836a':'#505e48',num:'#101a16',halo:'#fbfaf5',font:'"IBM Plex Sans Condensed"',path:['#fff','#c2185b'],lab:['rgba(251,250,245,.95)','#22302b']}};
 let look=store.get('look','heat');if(!LOOKS[look])look='heat';
 function rampAt(v){let i=1;while(i<RAMP.length-1&&v>RAMP[i][0])i++;const a=RAMP[i-1],b=RAMP[i],t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return [1,2,3].map(c=>Math.round(a[c]+(b[c]-a[c])*t))}
-const mapC=$('map'),mcx=mapC.getContext('2d'),shapes={};
+const mapC=$('map'),mcx=mapC.getContext('2d'),mapA=$('mapA'),acx=mapA.getContext('2d'),mapN=$('mapN'),ncx=mapN.getContext('2d'),shapes={};
 function loopPath(q){const p=new Path2D(),n=q.length,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],m0=mid(q[n-1],q[0]);p.moveTo(...m0);for(let i=0;i<n;i++)p.quadraticCurveTo(q[i][0],q[i][1],...mid(q[i],q[(i+1)%n]));p.closePath();return p}
 function inPoly(o,x,y){let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const [xi,yi]=o[i],[xj,yj]=o[j];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 function edgeDist(o,x,y){let d=1e9;for(let i=0,j=o.length-1;i<o.length;j=i++){const ax=o[j][0],ay=o[j][1],dx=o[i][0]-ax,dy=o[i][1]-ay,L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)),e=(ax+t*dx-x)**2+(ay+t*dy-y)**2;if(e<d)d=e}return Math.sqrt(d)}
@@ -411,11 +425,29 @@ function aroundGrid(h,A,S,m){
     const s=[F.a[q]/10,F.a[q+1]/10],v=Math.hypot(s[0],s[1]);N.push({x,y,ux:s[0]/v,uy:s[1]/v,v})}
   return A.grid[m]=N;
 }
-function arrow(c,x,y,ux,uy,L,lw,hd,open){
-  const tx=x+ux*L,ty=y+uy*L,bx=tx-ux*hd*1.5,by=ty-uy*hd*1.5;
-  if(open){lw*=.92;hd*=.86;c.lineWidth=lw;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(x-ux*L,y-uy*L);c.lineTo(tx,ty);c.moveTo(bx-uy*hd,by+ux*hd);c.lineTo(tx,ty);c.lineTo(bx+uy*hd,by-ux*hd);c.stroke();return}
-  c.lineWidth=lw;c.beginPath();c.moveTo(x-ux*L,y-uy*L);c.lineTo(bx,by);c.stroke();
-  c.beginPath();c.moveTo(tx,ty);c.lineTo(bx-uy*hd,by+ux*hd);c.lineTo(bx+uy*hd,by-ux*hd);c.fill();
+// arrows live on their own layer, grouped by colour so hundreds can be redrawn quickly while they drift
+let arrows=new Map(),drClock=0,drEnv=0;
+function addArrow(col,lw,hd,x,y,ux,uy,L,v,a,open){
+  if(open){lw*=.92;hd*=.86}
+  const k=col+lw.toFixed(2)+a+(L?'':'o');let g=arrows.get(k);if(!g)arrows.set(k,g={col,lw,a,open,dot:!L,q:[]});
+  g.q.push({x,y,ux,uy,L,hd,w:2*Math.PI/(2.8-1.4*Math.min(1,v/6)),m:Math.min(3.5,L*.36)});
+}
+function paintArrows(){
+  const c=acx,dpr=Math.min(3,devicePixelRatio||1),e=result?0:drEnv;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,mapA.width,mapA.height);c.setTransform(dpr,0,0,dpr,0,0);
+  for(const g of arrows.values()){
+    c.globalAlpha=g.a;c.strokeStyle=c.fillStyle=g.col;c.lineWidth=g.lw;c.lineCap=g.open?'round':'butt';c.lineJoin='round';c.beginPath();
+    if(g.dot){for(const n of g.q){c.moveTo(n.x+2.2,n.y);c.arc(n.x,n.y,2.2,0,7)}c.fill();continue}
+    const H=g.open?null:[];
+    for(const n of g.q){
+      const d=e?e*n.m*(1-Math.cos(n.w*drClock))/2:0,x=n.x+n.ux*d,y=n.y+n.uy*d,tx=x+n.ux*n.L,ty=y+n.uy*n.L,bx=tx-n.ux*n.hd*1.5,by=ty-n.uy*n.hd*1.5,ox=n.uy*n.hd,oy=n.ux*n.hd;
+      c.moveTo(x-n.ux*n.L,y-n.uy*n.L);
+      if(g.open){c.lineTo(tx,ty);c.moveTo(bx-ox,by+oy);c.lineTo(tx,ty);c.lineTo(bx+ox,by-oy)}
+      else{c.lineTo(bx,by);H.push(tx,ty,bx-ox,by+oy,bx+ox,by-oy)}
+    }
+    c.stroke();if(H){c.beginPath();for(let i=0;i<H.length;i+=6){c.moveTo(H[i],H[i+1]);c.lineTo(H[i+2],H[i+3]);c.lineTo(H[i+4],H[i+5]);c.closePath()}c.fill()}
+  }
+  c.globalAlpha=1;
 }
 function gridOf(h,S,m){
   // arrows and numbers on a grid of 3 ft x m, kept off the outer edge where the source has no readings
@@ -430,8 +462,8 @@ function gridOf(h,S,m){
 let mapQ=0;const queueMap=()=>{if(!mapQ)mapQ=requestAnimationFrame(()=>{mapQ=0;drawMap()})};
 function drawMap(){
   view.classList.toggle('drawn',!photo);if(photo||!DATA||!base.w||!H())return;
-  const q0=LOOKS[look],h=H(),S=shapeOf(h),dpr=Math.min(3,devicePixelRatio||1),W=view.clientWidth,V=view.clientHeight,c=mcx;
-  if(mapC.width!==Math.round(W*dpr)||mapC.height!==Math.round(V*dpr)){mapC.width=Math.round(W*dpr);mapC.height=Math.round(V*dpr)}
+  const q0=LOOKS[look],h=H(),S=shapeOf(h),dpr=Math.min(3,devicePixelRatio||1),W=view.clientWidth,V=view.clientHeight;let c=mcx;
+  if(mapC.width!==Math.round(W*dpr)||mapC.height!==Math.round(V*dpr))for(const q of [mapC,mapA,mapN]){q.width=Math.round(W*dpr);q.height=Math.round(V*dpr)}
   const z=base.w*T.s/IW;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,V);
   c.setTransform(dpr*z,0,0,dpr*z,dpr*T.x,dpr*T.y);c.lineJoin='round';
   const A=aroundOf(h);if(A&&q0.tint){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.globalAlpha=q0.tint;const q=A.F.step;c.drawImage(aroundHeat(A),-q/2,-q/2,A.F.nx*q,A.F.ny*q);c.globalAlpha=1}
@@ -445,8 +477,10 @@ function drawMap(){
   // the source has an arrow every 3 ft (m=1): show all of them where they fit, and fill in between when zoomed. Around the green stays sparser.
   const u=.9144*h.k*z,fit=(M,px)=>M.find(q=>u*q>=px)||6,m=fit([.5,.6,.75,.85,1,1.2,1.4,1.6,2,3,4,6],11.8*Math.min(2,Math.max(1,T.s)**.55)),g=u*m,L=Math.min(15,g*.41),lw=Math.max(1.5,Math.min(3.2,L*.21)),hd=Math.max(2.9,Math.min(6.4,L*.46));
   const ma=fit([.5,.75,1,1.5,2,3,4,6],17.5*Math.min(2.2,T.s**.7)),La=Math.min(17,u*ma*.38);
-  c.setTransform(dpr,0,0,dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.lineCap='butt';
-  if(A){for(const n of aroundGrid(h,A,S,ma)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)c.fillStyle=c.strokeStyle=q0.out(n.v),arrow(c,x,y,n.ux,n.uy,La*.85,Math.max(1.45,Math.min(3,La*.18)),Math.max(2.8,Math.min(6.3,La*.4)),q0.open)}}
+  arrows=new Map();
+  // during a putt read the arrows fade, except within a metre of the line: those are the slopes that move this putt
+  const full=result?result.sim.path:[],every=Math.ceil(full.length/80),trk=full.filter((_,i)=>i%every===0),fade=n=>!result||trk.some(q=>Math.hypot(q[0]-n.x/h.k,q[1]-n.y/h.k)<1)?1:.35;
+  if(A){for(const n of aroundGrid(h,A,S,ma)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)addArrow(q0.out(n.v),Math.max(1.45,Math.min(3,La*.18)),Math.max(2.8,Math.min(6.3,La*.4)),x,y,n.ux,n.uy,La*.85,n.v,fade(n),q0.open)}}
   // slope numbers: dark on a white tag so they stand out in sunlight; the arrows either side move over to make room
   const per=g>=18?4:6,fn=Math.max(14.5,Math.min(18,g*.75)),cw=fn*1.32+4,ch=fn*.98,tag=[],all=gridOf(h,S,m),nums=new Set(),hits=(q,n,r)=>Math.abs(q[0]-n.x)*z<cw/2+r&&Math.abs(q[1]-n.y)*z<ch/2+r;
   // no half-covered numbers: leave out a tag that touches a pin, the aim marker, the tapped spot or the putt line
@@ -456,16 +490,18 @@ function drawMap(){
   for(const n of all)if(!(n.j&1)&&(n.i+(n.j&2?per/2:0))%per===0&&n.d*h.k*z>cw*.5+2&&!near(n))nums.add(n.i+','+n.j);
   for(const n of all){let x=n.x*z+T.x;const y=n.y*z+T.y;if(x<-20||y<-20||x>W+20||y>V+20)continue;
     if(nums.has(n.i+','+n.j)){tag.push([x,y,n.v]);continue}
-    c.fillStyle=c.strokeStyle=q0.arrow(n.v);
+    const col=q0.arrow(n.v),fa=fade(n);
     const side=nums.has((n.i-1)+','+n.j)?1:nums.has((n.i+1)+','+n.j)?-1:0;
-    if(n.v<.15){c.beginPath();c.arc(x+side*Math.max(0,cw/2+4-g),y,2.2,0,7);c.fill();continue}
+    if(n.v<.15){addArrow(col,1,1,x+side*Math.max(0,cw/2+4-g),y,0,0,0,0,fa);continue}
     let l=L,hh=hd;if(side){const need=()=>cw/2+1.2+Math.max(Math.abs(n.ux)*l,Math.abs(n.uy)*hh)-g;if(need()>g*.3){l=L*.72;hh=hd*.88}x+=side*Math.max(0,need())}
-    arrow(c,x,y,n.ux,n.uy,l,lw,hh,q0.open)}
+    addArrow(col,lw,hh,x,y,n.ux,n.uy,l,n.v,fa,q0.open)}
+  paintArrows();
+  c=ncx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,V);c.textAlign='center';c.textBaseline='middle';c.lineCap='butt';c.globalAlpha=result?.6:1;
   const pill=(x,y,w,t,r)=>{c.beginPath();c.roundRect?c.roundRect(x-w/2,y-t/2,w,t,r):c.rect(x-w/2,y-t/2,w,t)};
   c.font=`700 ${fn+(q0.tag?0:1)}px ${q0.font},sans-serif`;c.lineJoin='round';
   if(!q0.tag)for(const [x,y,v] of tag){const t=v.toFixed(1);c.strokeStyle=q0.halo;c.lineWidth=5;c.strokeText(t,x,y+.7);c.fillStyle=q0.num;c.fillText(t,x,y+.7)}
   else   for(const [x,y,v] of tag){c.fillStyle='#fff';c.strokeStyle='rgba(15,28,20,.55)';c.lineWidth=1;pill(x,y,cw,ch,3.5);c.fill();c.stroke();c.fillStyle=q0.num;c.fillText(v.toFixed(1),x,y+.7)}
-  c.font=`700 14px ${q0.font},sans-serif`;for(const [p,t,k] of ends){const x=p[0]*z+T.x,y=p[1]*z+T.y;c.fillStyle=k;pill(x,y,38,20,10);c.fill();c.fillStyle='#fff';c.fillText(t,x,y+.7)}
+  c.globalAlpha=1;c.font=`700 14px ${q0.font},sans-serif`;for(const [p,t,k] of ends){const x=p[0]*z+T.x,y=p[1]*z+T.y;c.fillStyle=k;pill(x,y,38,20,10);c.fill();c.fillStyle='#fff';c.fillText(t,x,y+.7)}
   if(!result)depthScale(h,S,c,z,W,V);
 }
 // metres on from the front edge, along the approach: with the Front distance this gives the carry to any part of the green
@@ -516,10 +552,10 @@ view.addEventListener('pointermove',e=>{
   const a=[...pts.values()],b=[...g0.pts.values()];
   if(a.length>=2&&b.length>=2){const d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),d0=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);
     const r=view.getBoundingClientRect(),cx=(a[0][0]+a[1][0])/2-r.left,cy=(a[0][1]+a[1][1])/2-r.top,c0x=(b[0][0]+b[1][0])/2-r.left,c0y=(b[0][1]+b[1][1])/2-r.top;
-    const s=Math.max(1,Math.min(12,g0.T.s*d1/d0)),bx=g0.T.s===1?base.x:g0.T.x,by=g0.T.s===1?base.y:g0.T.y;
+    const s=Math.max(1,Math.min(12,g0.T.s*d1/d0)),bx=g0.T.s===1?base.x:g0.T.x,by=g0.T.s===1&&!result?base.y:g0.T.y;slid=0;
     T.s=s;T.x=cx-(c0x-bx)*s/g0.T.s;T.y=cy-(c0y-by)*s/g0.T.s;moved=true;apply();return}
   const dx=e.clientX-b[0][0],dy=e.clientY-b[0][1];if(Math.hypot(dx,dy)>8){moved=true;clearTimeout(lpT)}
-  if(g0.T.s>1){T.x=g0.T.x+dx;T.y=g0.T.y+dy;apply()}
+  if(g0.T.s>1){slid=0;T.x=g0.T.x+dx;T.y=g0.T.y+dy;apply()}
 });
 const dblZoom=e=>{const r=view.getBoundingClientRect();T.s>1.4?(T.s=1,apply()):zoomAt(2.5,e.clientX-r.left,e.clientY-r.top);lastTap=0};
 const up=e=>{
@@ -561,12 +597,13 @@ function drawYou(){
   g.innerHTML=`<circle cx="${x}" cy="${y}" r="${acc}" fill="rgba(56,182,255,.14)" stroke="rgba(56,182,255,.5)" stroke-width="2"/><g data-sc data-x="${x}" data-y="${y}" data-drag="you" class="mk"><circle r="26" fill="transparent"/><circle r="10" fill="#38b6ff" stroke="#fff" stroke-width="3"/></g>`;sizeMarkers();
 }
 function drawResult(){
-  const g=$('gPath');drawPins();if(!result){g.innerHTML='';$('gAim').innerHTML='';$('banner').classList.remove('on');placeRst();return}
+  const g=$('gPath');drawPins();if(!result){g.innerHTML='';$('gAim').innerHTML='';$('banner').classList.remove('on');placeRst();stopRoll();if(slid||slidKey){T.y-=slid;slid=0;slidKey=null;if(base.w)apply()}return}
   const k=H().k,P=pins[K(H().n)],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
   const ax=result.aim[0]*k,ay=result.aim[1]*k;
   g.innerHTML=`<line class="pw" data-w="1.6" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#13170d" opacity=".55"/><line class="pw" data-w=".8" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-dasharray="6 5"/>
-  <polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="${photo?'#13170d':LOOKS[look].path[0]}" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="${photo?'#ffd23f':LOOKS[look].path[1]}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  <g id="ln"><polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="${photo?'#13170d':LOOKS[look].path[0]}" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="${photo?'#ffd23f':LOOKS[look].path[1]}" stroke-linecap="round" stroke-linejoin="round"/></g><g id="tr" visibility="hidden"><polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="${photo?'#13170d':LOOKS[look].path[0]}" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="${photo?'#ffd23f':LOOKS[look].path[1]}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   const cm=Math.round(Math.abs(result.off)*100),cups=Math.abs(result.off)/0.108,side=result.off>0?'right':'left';
   // aim marker, a measured bracket from the hole to it, and its label: drawn above the hole flag
   const hx=P.hole[0],hy=P.hole[1],ux=ax-hx,uy=ay-hy,ul=Math.hypot(ux,uy)||1;
@@ -598,8 +635,52 @@ function drawResult(){
   if(cm>=4)s+=`<line x1="${c}" x2="${axr}" y1="10" y2="10" stroke="var(--flag)" stroke-width="2"/><circle cx="${axr}" cy="24" r="7" fill="none" stroke="var(--flag)" stroke-width="3"/><line x1="${axr}" x2="${axr}" y1="10" y2="17" stroke="var(--flag)" stroke-width="2"/>`;
   $('ruler').innerHTML=s;
   $('rulerT').textContent=cm<4?'Inside the cup':`${cups<1?'Less than 1':cups.toFixed(1)} cup${cups>=1.05?'s':''} ${side} · each tick is one cup (10.8 cm)`;
-  $('banner').classList.add('on');placeRst();
+  $('banner').classList.add('on');placeRst();keepInView();rollFrame();
 }
+/* ---------- movement: the ball rolling along the line, and arrows drifting downhill ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let motion=store.get('motion',null);const moving=()=>motion==null?!calm.matches:motion;
+let roll=null;
+function stopRoll(){if(!roll)return;cancelAnimationFrame(roll.raf);roll=null;$('gRoll').innerHTML='';$('gBall').removeAttribute('opacity');$('ln')?.removeAttribute('opacity');$('tr')?.setAttribute('visibility','hidden')}
+function startRoll(){
+  // real speed: the putt calculation has the ball's place every 0.01 s. It rolls twice, then the full line stays
+  stopRoll();if(!result||!moving())return;
+  const k=H().k,h=pins[K(H().n)].hole,all=result.sim.path;let end=0;
+  if(result.holed){let b=1e9;all.forEach((p,i)=>{const d=Math.hypot(p[0]*k-h[0],p[1]*k-h[1]);if(d<b){b=d;end=i}})}
+  else{end=Math.min(all.length-1,1200);while(end>1&&Math.hypot(all[end][0]-all[end-1][0],all[end][1]-all[end-1][1])<1e-5)end--}
+  const len=[0];for(let i=1;i<=end;i++)len.push(len[i-1]+Math.hypot(all[i][0]-all[i-1][0],all[i][1]-all[i-1][1])*k);
+  if(end<2)return;
+  roll={k,all,end,len,holed:result.holed,t:0,last:0,n:0,raf:0};
+  $('gRoll').innerHTML='<g data-sc data-x="0" data-y="0"><g id="rb"><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/></g></g>';
+  roll.raf=requestAnimationFrame(rollTick);rollFrame();
+}
+function rollTick(now){
+  const o=roll;if(!o)return;o.t+=o.last?Math.min(.1,(now-o.last)/1000):0;o.last=now;
+  if(o.t>o.end*.01+.9){o.t=0;if(++o.n>1){stopRoll();return}}
+  rollFrame();o.raf=requestAnimationFrame(rollTick);
+}
+function rollFrame(){
+  const o=roll;if(!o||!$('tr'))return;const f=Math.min(o.end,o.t/.01),i=Math.min(o.end-1,Math.floor(f)),u=f-i,a=o.all[i],b=o.all[i+1],g=$('gRoll').firstElementChild;
+  g.dataset.x=((a[0]+(b[0]-a[0])*u)*o.k).toFixed(1);g.dataset.y=((a[1]+(b[1]-a[1])*u)*o.k).toFixed(1);
+  g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${IW/base.w/T.s})`);
+  $('rb').setAttribute('transform',`scale(${o.holed?Math.max(0,1-Math.max(0,o.t-o.end*.01)/.22):1})`); // drops into the hole
+  $('ln').setAttribute('opacity','.35');$('gBall').setAttribute('opacity','.45');const t=$('tr');t.setAttribute('visibility','visible');
+  const L=(o.len[i]+(o.len[i+1]-o.len[i])*u).toFixed(1);for(const p of t.children)p.setAttribute('stroke-dasharray',L+' 99999');
+}
+let drRaf=0,drLast=0,drSince=0,drT=0;
+const canDrift=()=>moving()&&!photo&&!result&&DATA&&!drag&&!bdrag&&!pts.size&&!document.hidden&&!document.querySelector('.sheet.on');
+function drift(now){
+  drRaf=0;if(!canDrift())return;
+  if(now-drLast<30){drRaf=requestAnimationFrame(drift);return}  // 30 a second is plenty for a slow drift
+  const dt=drLast?Math.min(.1,(now-drLast)/1000):0;drLast=now;drClock+=dt;
+  const on=now-drSince<10000;drEnv=Math.max(0,Math.min(1,drEnv+(on?dt/.6:-dt/.8)));
+  if(!on&&!drEnv)drClock=0;paintArrows();
+  if(on||drEnv)drRaf=requestAnimationFrame(drift);
+}
+function kick(){clearTimeout(drT);drT=setTimeout(()=>{if(result){drEnv=drClock=0;return}drSince=performance.now();if(!drRaf&&canDrift()){drLast=0;drRaf=requestAnimationFrame(drift)}},320)}
+['pointerup','pointercancel','click','wheel'].forEach(t=>document.addEventListener(t,kick,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
+
 /* ---------- landing spot: tap the map for the carry from where you stand ---------- */
 let spot=null,spotWas=null;
 function carryTo(h,p){ // metres from you to a point on the map; null without GPS or when you are nowhere near this hole
@@ -628,7 +709,7 @@ function moveMarker(kind,p){
   const h=H();
   if(kind==='spot'){spot=p;drawSpot();return}
   if(kind==='you'){if(!fix)return;const r=rawPx(h,fix.lat,fix.lon);offs[K(h.n)]=[p[0]-r[0],p[1]-r[1]];drawYou();return}
-  pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;drawPins();
+  stopRoll();pins[K(h.n)]=pins[K(h.n)]||{};pins[K(h.n)][kind]=p;drawPins();
 }
 function endDrag(kind){if(kind==='spot')return;if(kind==='you'){store.set('offs',offs);toast('Dot corrected for this hole');return}store.set('pins',pins);if(result)read()}
 let tt;function toast(s,ms=2200){const t=$('toast');t.textContent=s;view.style.setProperty('--say',t.offsetHeight+'px');t.classList.add('on');view.classList.add('say');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('on');view.classList.remove('say')},ms)}
@@ -672,9 +753,8 @@ for(const [id,kind] of [['bHole','hole'],['bBall','ball']]){
 }
 function arm(kind){arming=kind;$(kind==='hole'?'bHole':'bBall').classList.add('arm')}
 $('bHole').onclick=()=>{if(!skipClick)pin('hole')};$('bBall').onclick=()=>{if(!skipClick)pin('ball')};
-function read(){const h=H();if((h.note||'').startsWith('wrong')||!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;result=solve(h);setSpot(null);drawResult()}
-$('bRead').onclick=()=>{if((H().note||'').startsWith('wrong')){toast('No slope data for this green');return}$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt';
-  fitResult()},30)};
+function read(){const h=H();if((h.note||'').startsWith('wrong')||!(pins[K(h.n)]?.hole&&pins[K(h.n)]?.ball))return;stopRoll();result=solve(h);setSpot(null);drawResult();if(!$('sheet').classList.contains('on'))startRoll()}
+$('bRead').onclick=()=>{if((H().note||'').startsWith('wrong')){toast('No slope data for this green');return}$('bRead').firstElementChild.textContent='Reading…';setTimeout(()=>{read();$('bRead').firstElementChild.innerHTML='Read<br>putt'},30)};
 let fw=store.get('fw',1.8),armLen=store.get('arm',65),fgOpen=store.get('fgopen',false);
 function fingers(){
   // AimPoint style: from behind the ball, N fingers held at distance L from the eye cover the aim offset seen at the hole
@@ -700,7 +780,7 @@ function drawFingers(){
     d.innerHTML=svg+`Stand behind your ball, arm out with <b>${f.n} finger${f.n>1?'s':''}</b> about <b>${L} cm</b> from your eye (${armWords(f.L)}). Put the inside edge of your first finger on the hole, fingers to the <b>${dir}</b>. Aim at the outside edge of the last finger.`}
   b.setAttribute('aria-expanded',fgOpen);d.hidden=!fgOpen;placeRst();
 }
-{const b=$('fg');['pointerdown','pointerup','pointermove'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));b.onclick=e=>{e.stopPropagation();fgOpen=!fgOpen;store.set('fgopen',fgOpen);drawFingers();fitResult()}}
+{const b=$('fg');['pointerdown','pointerup','pointermove'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));b.onclick=e=>{e.stopPropagation();fgOpen=!fgOpen;store.set('fgopen',fgOpen);drawFingers();keepInView()}}
 // hold-to-clear pins button: a quick tap only explains, holding 0.8 s clears
 {const b=$('rst'),ring=$('rstRing');let t0=0,raf=0,done=false;
   const stop=()=>{cancelAnimationFrame(raf);ring.style.strokeDashoffset=132;t0=0};
@@ -715,16 +795,7 @@ function placeRst(){const b=$('rst'),p=pins[K(H().n)];b.hidden=!(p&&(p.hole||p.b
 // every button gives a quick flash so you can tell it registered
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='rst')return;b.classList.remove('blink');void b.offsetWidth;b.classList.add('blink');navigator.vibrate?.(8)},true);
 let more=store.get('more',false);
-function setMore(v){more=v;store.set('more',v);$('det').hidden=!v;$('more').setAttribute('aria-expanded',v);$('more').textContent=v?'Hide details':'Details';if(result){drawResult();fitResult()}}
-function fitResult(){
-  // frame ball, hole, aim point and the whole path in the space below the result banner
-  if(!result)return;layout();const k=H().k,P=pins[K(H().n)],xs=[P.ball[0],P.hole[0],result.aim[0]*k],ys=[P.ball[1],P.hole[1],result.aim[1]*k];
-  for(const p of result.sim.path){xs.push(p[0]*k);ys.push(p[1]*k)}
-  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),bh=$('banner').offsetHeight+16;
-  const W=view.clientWidth,Hv=view.clientHeight-bh,px=base.w/IW,bw=Math.max(x1-x0,120)*1.35,bhh=Math.max(y1-y0,120)*1.35;
-  const s=Math.max(1,Math.min(6,W/(bw*px),Hv/(bhh*px)));
-  zoomTo((x0+x1)/2,(y0+y1)/2-bh/2/(px*s),s);
-}
+function setMore(v){more=v;store.set('more',v);$('det').hidden=!v;$('more').setAttribute('aria-expanded',v);$('more').textContent=v?'Hide details':'Details';if(result)drawResult()}
 
 /* ---------- holes ---------- */
 const imgOf=n=>`c/${DATA.key}/img/g${String(n).padStart(2,'0')}.webp`;
@@ -732,7 +803,7 @@ const NOTES={'wrong':'No slopes: SwingU had the wrong green here. Shape and dist
 function go(i,manual){
   if(!DATA)return;i=Math.max(0,Math.min(NH()-1,i));if(manual)setFollow(false);
   const changed=i!==cur||!img.src;cur=i;const h=H();
-  if(changed){img.src=imgOf(h.n);T.s=1;result=null;spot=spotWas=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
+  if(changed){kick();img.src=imgOf(h.n);T.s=1;result=null;spot=spotWas=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'))}
   const nt=NOTES[h.note];$('hnote').hidden=!nt;$('hnote').textContent=nt||'';$('hn').textContent=i+1;$('par').textContent='Par '+h.par;
   document.querySelectorAll('.strip button').forEach((b,j)=>b.setAttribute('aria-current',j===i));
   document.querySelector('.strip [aria-current=true]')?.scrollIntoView({inline:'center',block:'nearest'});
@@ -827,9 +898,10 @@ let lock=null;const wake=async()=>{try{lock=await navigator.wakeLock?.request('s
 $('stimp').innerHTML=[8,9,10,11,12,13].map(s=>`<button data-s="${s}">${s}</button>`).join('');
 $('brk').innerHTML=[60,70,80,90,100,110,120].map(s=>`<button data-b="${s}">${s}%</button>`).join('');
 $('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;brk=+b.dataset.b;store.set('brk',brk);syncSet();if(result)read()};
-const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#pic button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.p==='1')===photo));document.querySelectorAll('#looks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===look));document.querySelectorAll('#fw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===fw));document.querySelectorAll('#arm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===armLen))};
+const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#pic button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.p==='1')===photo));document.querySelectorAll('#looks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===look));document.querySelectorAll('#motion button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===moving()));document.querySelectorAll('#fw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===fw));document.querySelectorAll('#arm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===armLen))};
 $('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
+$('motion').onclick=e=>{const b=e.target.closest('button');if(!b)return;motion=b.dataset.v==='1';store.set('motion',motion);if(!motion){stopRoll();drEnv=drClock=0;queueMap()}syncSet();closeSoon()};
 $('looks').onclick=e=>{const b=e.target.closest('button');if(!b)return;setLook(b.dataset.l,true);syncSet();closeSoon()};
 $('bLook').onclick=()=>{const k=Object.keys(LOOKS);setLook(k[(k.indexOf(look)+1)%k.length],true)};
 $('pic').onclick=e=>{const b=e.target.closest('button');if(!b)return;photo=b.dataset.p==='1';store.set('photo',photo);syncSet();drawMap();drawResult();closeSoon()};
