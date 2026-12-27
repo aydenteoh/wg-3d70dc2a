@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@700&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday tool, one-handed mid-round, readable in sun
    IDEA a yardage book page that knows where you are: green map, your dot, the putt line drawn on it
@@ -20,7 +20,19 @@
    COLOUR night-fairway #0b1a12, white ink, flag yellow #ffd23f for actions and the putt line, sky blue for "you"
    TYPE Barlow Condensed for numbers, Barlow for labels
    LAYOUT header (hole, par, distances, GPS) / map / three big action buttons / 1-18 strip */
-:root{color-scheme:dark;--bg:#0b1a12;--panel:#12261a;--line:#2a4a35;--ink:#f4f7f2;--mute:#a3b8aa;--flag:#ffd23f;--you:#38b6ff;--ball:#ffffff}
+:root{color-scheme:dark;--bg:#0b1a12;--panel:#12261a;--line:#2a4a35;--ink:#f4f7f2;--mute:#a3b8aa;--flag:#ffd23f;--you:#38b6ff;--ball:#ffffff;
+  --num:"Barlow Condensed",sans-serif;--acink:#13170d;--glass:rgba(11,26,18,.97);--btn:rgba(18,38,26,.97);--soft:rgba(255,255,255,.05);--map:#24492f;--up:#ff7a66;--dn:#6cb6ff;--warn:#ffb4a0;--tick:#5f7d69;--press:1.3}
+/* the other two looks: same layout, light screens */
+:root[data-look=book]{color-scheme:light;--bg:#fffaf0;--panel:#f4eddc;--line:#cbbf9f;--ink:#26221a;--mute:#665d49;--flag:#1f4a36;--acink:#fffaf0;--you:#0077c8;
+  --num:"Roboto Slab",Georgia,serif;--glass:rgba(255,250,240,.98);--btn:rgba(255,250,240,.98);--soft:#f4eddc;--map:#e9dfc6;--up:#b3261e;--dn:#1b5bb5;--warn:#a1341c;--tick:#8b8068;--press:.88}
+:root[data-look=contour]{color-scheme:light;--bg:#fbfaf5;--panel:#eef0e6;--line:#c0c8b6;--ink:#1d2a25;--mute:#55635b;--flag:#a8481a;--acink:#ffffff;--you:#0077c8;
+  --num:"IBM Plex Sans Condensed","Barlow Condensed",sans-serif;--glass:rgba(251,250,245,.98);--btn:rgba(251,250,245,.98);--soft:#eef0e6;--map:#dfe6d3;--up:#b3261e;--dn:#1b5bb5;--warn:#a1341c;--tick:#7c8a7f;--press:.88}
+/* the iPhone's clock and battery are always white, so the strip behind them stays dark on the light looks */
+:root[data-look] body{background:var(--panel)}
+:root[data-look] body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:20}
+:root[data-look=book]{--bar:#1f4a36}:root[data-look=contour]{--bar:#24332c}
+:root[data-look=book] .hole{font-size:38px}:root[data-look=book] .dist{font-size:18px;gap:8px}:root[data-look=book] .par{font-size:17px}:root[data-look=book] .kp strong{font-size:22px;line-height:29px}:root[data-look=book] .fg b{font-size:17px}:root[data-look=book] .strip button{font-size:18px}:root[data-look=book] .banner #bMain{font-size:22px}
+:root[data-look=contour] .hole{font-size:40px}:root[data-look=contour] .dist{font-size:20px;gap:8px}:root[data-look=contour] .kp strong{font-size:25px;line-height:29px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -28,16 +40,17 @@ body{background:var(--bg);color:var(--ink);font:500 16px/1.35 Barlow,system-ui,s
 button{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-width:760px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
 header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-area-inset-left,0px)) 6px max(14px,env(safe-area-inset-right,0px))}
-.hole{font:700 44px/1 "Barlow Condensed",sans-serif;min-width:1.2em}
-.meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.crs{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink);font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.hole{font:700 44px/1 var(--num);min-width:1.2em}
+.meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1 1 0}
+.hole,.dist,.gps{flex:none}
+.crs{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink);font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .crs::after{content:" \25BE"}
 .clist{display:flex;flex-direction:column;gap:6px}
 .clist button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left}
 .clist button[aria-pressed=true]{border-color:var(--flag);box-shadow:inset 3px 0 0 var(--flag)}
 .clist b{display:block;font-weight:600}.clist small{display:block;color:var(--mute);font-size:13px}.clist i{font-style:normal;color:var(--mute);font-size:13px;white-space:nowrap}
-.par{font:700 20px/1 "Barlow Condensed",sans-serif;background:var(--flag);color:#13170d;border-radius:6px;padding:5px 8px 4px;white-space:nowrap}
-.dist{display:flex;gap:10px;font:700 22px/1 "Barlow Condensed",sans-serif;margin-left:auto;text-align:center}
+.par{font:700 20px/1 var(--num);background:var(--flag);color:var(--acink);border-radius:6px;padding:5px 8px 4px;white-space:nowrap}
+.dist{display:flex;gap:10px;font:700 22px/1 var(--num);margin-left:auto;text-align:center}
 .dist span{display:block;font:600 12px/1.2 Barlow,sans-serif;color:var(--mute)}
 .gps{height:40px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:0 12px;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .gps i{width:9px;height:9px;border-radius:50%;background:#e5484d}
@@ -48,64 +61,65 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .content img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 .content svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .map{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.view.drawn{background:#24492f}.view.drawn .content img{visibility:hidden}
-.key{position:absolute;left:10px;bottom:10px;pointer-events:none;background:rgba(11,26,18,.97);border:1px solid var(--line);border-radius:9px;padding:5px 8px 4px;font:600 12px/1 Barlow,sans-serif;color:var(--ink)}
+.view.drawn{background:var(--map)}.view.drawn .content img{visibility:hidden}
+.key{position:absolute;left:10px;bottom:10px;pointer-events:none;background:var(--glass);border:1px solid var(--line);border-radius:9px;padding:5px 8px 4px;font:600 12px/1 Barlow,sans-serif;color:var(--ink)}
 .key i{display:block;width:132px;height:9px;border-radius:3px;margin-bottom:4px}
-.key div{display:flex;justify-content:space-between}
+.key div{display:flex;justify-content:space-between}.key .six{width:156px}.key .six span{flex:1;text-align:center}.key small{display:block;font-size:12px;margin-top:4px}
 .view:not(.drawn) .map,.view:not(.drawn) .key{display:none}
 .mk{cursor:grab}
-.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.98);border:1px solid var(--line);border-radius:12px;padding:7px 8px;display:none;pointer-events:none}
+.banner{position:absolute;left:10px;right:10px;top:10px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:7px 8px;display:none;pointer-events:none}
 .banner.on{display:block}
-.banner #bMain{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
+.banner #bMain{font:700 26px/1.05 var(--num);color:var(--flag);display:block}
 .banner small{color:var(--mute);font-size:14px;display:block;margin-top:4px}
 .banner svg{display:block;width:100%;max-width:420px;height:auto;margin-top:4px}
 .banner .rt{font-size:13px;color:var(--ink);margin-top:1px}
-.kp{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:6px}
-.kp>div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:4px 7px 5px}
-.kp strong{display:block;font:700 29px/1 "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
+.kp{display:grid;grid-template-columns:1.25fr 1.15fr 1fr;gap:6px}
+.kp>div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:4px 7px 5px}
+.kp strong{display:block;font:700 29px/1 var(--num);color:var(--ink);white-space:nowrap}
 .kp strong i{font-style:normal;font-size:18px;vertical-align:3px;margin-right:2px}
 .kp .s1 strong{color:var(--flag)}
 .kp em{display:block;font:600 13px/1.15 Barlow,sans-serif;font-style:normal;color:var(--ink);margin-top:2px;white-space:nowrap}
-.banner .warn{color:#ffb4a0;font-size:13px;margin-top:6px}
+.banner .warn{color:var(--warn);font-size:13px;margin-top:6px}
 .brow{display:flex;gap:6px;margin-top:6px}
-.banner .more{pointer-events:auto;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;color:var(--mute);font:600 13px Barlow,sans-serif;padding:0 10px;min-height:36px;white-space:nowrap}
+.banner .more{pointer-events:auto;background:var(--soft);border:1px solid var(--line);border-radius:9px;color:var(--mute);font:600 13px Barlow,sans-serif;padding:0 10px;min-height:36px;white-space:nowrap}
 .banner .more::after{content:" \25BE"}.banner .more[aria-expanded=true]::after{content:" \25B4"}
 #det{border-top:1px solid var(--line);padding-top:6px}
-.kp .up strong,.kp .up .hc{color:#ff7a66}.kp .dn strong,.kp .dn .hc{color:#6cb6ff}
+.kp .up strong,.kp .up .hc{color:var(--up)}.kp .dn strong,.kp .dn .hc{color:var(--dn)}
 .kp .up{border-color:rgba(255,122,102,.55);background:rgba(255,90,70,.10)}.kp .dn{border-color:rgba(108,182,255,.55);background:rgba(80,150,255,.10)}
 .kp .s1 em{white-space:normal}
-.fg{pointer-events:auto;display:flex;align-items:center;gap:6px;flex:1;min-height:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font:600 14px/1.15 Barlow,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
-.fg b{font:700 19px/1 "Barlow Condensed",sans-serif;color:var(--flag);display:inline}
+.fg{pointer-events:auto;display:flex;align-items:center;gap:6px;flex:1;min-height:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);text-align:left;font:600 14px/1.15 Barlow,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
+.fg b{font:700 19px/1 var(--num);color:var(--flag);display:inline}
 .fg::after{content:"\25BE";margin-left:auto;color:var(--mute)}.fg[aria-expanded=true]::after{content:"\25B4"}
 #fgd b{color:var(--flag);font-weight:700}
 #fgd{font-size:14px;color:var(--ink);margin-top:6px;line-height:1.35}#fgd svg{display:block;width:100%;max-width:340px;height:auto;margin:4px 0}
-.rst{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(18,38,26,.97);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:none}
+.rst{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--btn);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:none}
 .rst svg{width:44px;height:44px;position:absolute;inset:-1px;transform:rotate(-90deg)}
 .rst span{font-size:18px;line-height:1}
 button{transition:transform .08s,filter .08s}
-button:active{transform:scale(.95);filter:brightness(1.3)}
+button:active{transform:scale(.95);filter:brightness(var(--press))}
 @keyframes blink{0%{box-shadow:0 0 0 0 rgba(255,210,63,.9);filter:brightness(1.5)}100%{box-shadow:0 0 0 12px rgba(255,210,63,0);filter:none}}
 .blink{animation:blink .45s ease-out}
-.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,26,18,.94);border:1px solid var(--flag);border-radius:999px;padding:8px 16px;font-size:15px;white-space:nowrap;display:none;pointer-events:none;max-width:94%}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--flag);border-radius:999px;padding:8px 16px;font-size:15px;white-space:nowrap;display:none;pointer-events:none;max-width:94%}
 .toast.on{display:block}
-.lp{position:absolute;display:none;gap:6px;transform:translate(-50%,calc(-100% - 18px));background:rgba(11,26,18,.96);border:1px solid var(--flag);border-radius:12px;padding:6px;z-index:3}
+.lp{position:absolute;display:none;gap:6px;transform:translate(-50%,calc(-100% - 18px));background:var(--glass);border:1px solid var(--flag);border-radius:12px;padding:6px;z-index:3}
 .lp.on{display:flex}
 .lp button{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;white-space:nowrap}
 .side{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
-.side button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(18,38,26,.97);font-size:20px;cursor:pointer}
+.side button svg{display:block;margin:auto}
+.side button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);font-size:20px;cursor:pointer}
 .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 52px;gap:8px;padding:8px max(10px,env(safe-area-inset-left,0px)) 6px max(10px,env(safe-area-inset-right,0px));background:var(--panel);border-top:1px solid var(--line)}
 .act{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;line-height:1.05;text-align:left;padding:0 8px}
-.act em{font:700 22px/1 "Barlow Condensed",sans-serif;font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
-.act.set em{background:var(--flag);color:#13170d}
-.act.go{background:var(--flag);color:#13170d;border-color:var(--flag)}
+.act em{font:700 22px/1 var(--num);font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
+.act.set em{background:var(--flag);color:var(--acink)}
+.act.go{background:var(--flag);color:var(--acink);border-color:var(--flag)}
 .act.go:disabled{background:var(--bg);color:var(--mute);border-color:var(--line)}
 .act.arm{outline:2px solid var(--flag);outline-offset:-2px}
 .more{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
 nav{background:var(--panel);padding:0 0 max(8px,env(safe-area-inset-bottom,0px))}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:4px max(10px,env(safe-area-inset-left,0px));scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
-.strip button{flex:0 0 44px;height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font:700 21px/1 "Barlow Condensed",sans-serif;cursor:pointer;padding:0}
-.strip button[aria-current=true]{background:var(--flag);color:#13170d;border-color:var(--flag)}
+.strip button{flex:0 0 44px;height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font:700 21px/1 var(--num);cursor:pointer;padding:0}
+.strip button[aria-current=true]{background:var(--flag);color:var(--acink);border-color:var(--flag)}
 .strip button.here{box-shadow:inset 0 -4px 0 var(--you)}
 button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9;padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
@@ -115,13 +129,13 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
 .ghost.on{display:block}
 .ghost svg{position:absolute;overflow:visible}
 #bHole,#bBall{touch-action:none}
-.card h2{font:700 28px/1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.card h2{font:700 28px/1 var(--num);margin:0 0 12px}
 .card label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{height:44px;min-width:48px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--flag);color:#13170d;border-color:var(--flag)}
+.seg button[aria-pressed=true]{background:var(--flag);color:var(--acink);border-color:var(--flag)}
 .card p{color:var(--mute);font-size:14px;margin:14px 0 0}
-.close{margin-top:16px;width:100%;height:48px;border-radius:10px;border:0;background:var(--flag);color:#13170d;font-weight:600;cursor:pointer}
+.close{margin-top:16px;width:100%;height:48px;border-radius:10px;border:0;background:var(--flag);color:var(--acink);font-weight:600;cursor:pointer}
 .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 @media(max-width:380px){.hole{font-size:38px}.dist{font-size:19px;gap:7px}.act{font-size:14px;gap:5px}.act em{width:24px;height:24px;font-size:19px}}
 </style>
@@ -154,6 +168,7 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <div class="lp" id="lp" role="menu"><button data-k="hole" role="menuitem">Hole here</button><button data-k="ball" role="menuitem">Ball here</button></div>
     <button class="rst" id="rst" aria-label="Hold to clear the hole and ball pins" hidden><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="#e5484d" stroke-width="3" stroke-dasharray="132" stroke-dashoffset="132" id="rstRing"/></svg><span>↺</span></button>
     <div class="side">
+      <button id="bLook" aria-label="Change the look of the map"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21 8.5L12 13.5L3 8.5Z"/><path d="M4 12.7L12 17.1L20 12.7M4 16.6L12 21L20 16.6" stroke-linecap="round"/></svg></button>
       <button id="zin" aria-label="Zoom in">+</button>
       <button id="zout" aria-label="Zoom out">−</button>
     </div>
@@ -181,8 +196,10 @@ button:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
     <div class="seg" id="stimp"></div>
     <label>Break (how much of the map's slope to use)</label>
     <div class="seg" id="brk"></div>
+    <label>Look</label>
+    <div class="seg" id="looks"><button data-l="heat">Heat Map</button><button data-l="book">Yardage Book</button><button data-l="contour">Contour Map</button></div>
     <label>Green picture</label>
-    <div class="seg" id="pic"><button data-p="0">Slope map</button><button data-p="1">Original photo</button></div>
+    <div class="seg" id="pic"><button data-p="0">Drawn map</button><button data-p="1">Original photo</button></div>
     <label>Place pins using</label>
     <div class="seg" id="mode"><button data-m="gps">My GPS position</button><button data-m="tap">Tap on the map</button></div>
     <label>Course</label>
@@ -309,6 +326,17 @@ function zoomTo(px,py,s){const W=view.clientWidth,Hh=view.clientHeight;T.s=s;T.x
 let photo=store.get('photo',false);
 // steepness colours: pale green (flat) through yellow and orange to dark red (6% and up)
 const RAMP=[[0,222,240,208],[1,188,222,158],[2,242,224,112],[3,246,178,68],[4.5,226,106,48],[6,158,40,62]];
+const hx=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16));
+const bands=(B,v)=>{let c=B[0][1];for(const b of B)if(v>=b[0])c=b[1];return c};
+const BK=[[0,'#fffdf6'],[2,'#fbf3da'],[3,'#f9e6c0'],[4,'#f7d3b4'],[5,'#f2bcab']].map(b=>[b[0],hx(b[1])]),BKA=[[0,'#777777'],[1,'#1f5fc4'],[2,'#2c8a37'],[3,'#0f5a2a'],[4,'#d0271d'],[5,'#8d1040']];
+const EL=[[0,'#86c3bb'],[.35,'#c2dcb0'],[.65,'#eee2ac'],[1,'#d9a872']].map(b=>[b[0],hx(b[1])]);
+const elev=t=>{let i=1;while(i<EL.length-1&&t>EL[i][0])i++;const a=EL[i-1],b=EL[i],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));return a[1].map((q,k)=>q+(b[1][k]-q)*u)};
+// the three looks. fill: colour of the green at a slope; tint: how strongly the same colours show around the green
+const LOOKS={
+  heat:{name:'Heat Map',bar:'#0b1a12',R:4,fill:v=>rampAt(v),tint:.42,bunk:['#e9d6a4','#b99f62'],edge:'#fff',fringe:['rgba(126,168,112,.45)','#7ea870'],arrow:v=>v>4.3?'#fff':'#16241a',out:()=>'rgba(255,255,255,.8)',tag:true,num:'#0b1a12',font:'"Barlow Condensed"',path:['#fff','#1b3fc4'],lab:['rgba(11,26,18,.92)','#fff']},
+  book:{name:'Yardage Book',bar:'#1f4a36',R:2,fill:v=>bands(BK,v),tint:.45,bunk:['#f0dba0','#c9ae6a'],edge:'#26221a',fringe:['rgba(207,216,180,.5)','#cfd8b4'],open:true,arrow:v=>bands(BKA,v),out:v=>v<2?'#a2946f':v<4?'#85764f':'#a8604a',num:'#17130b',halo:'#fffaf0',font:'"Roboto Slab"',path:['#fffaf0','#17130b'],lab:['rgba(255,250,240,.95)','#26221a']},
+  contour:{name:'Contour Map',bar:'#24332c',R:4,height:true,tint:0,bunk:['#f3e3b3','#cdb878'],edge:'#22302b',fringe:null,arrow:()=>'#22302b',out:v=>v<2?'#93a088':v<4?'#75836a':'#505e48',num:'#101a16',halo:'#fbfaf5',font:'"IBM Plex Sans Condensed"',path:['#fff','#c2185b'],lab:['rgba(251,250,245,.95)','#22302b']}};
+let look=store.get('look','heat');if(!LOOKS[look])look='heat';
 function rampAt(v){let i=1;while(i<RAMP.length-1&&v>RAMP[i][0])i++;const a=RAMP[i-1],b=RAMP[i],t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return [1,2,3].map(c=>Math.round(a[c]+(b[c]-a[c])*t))}
 const mapC=$('map'),mcx=mapC.getContext('2d'),shapes={};
 function loopPath(q){const p=new Path2D(),n=q.length,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],m0=mid(q[n-1],q[0]);p.moveTo(...m0);for(let i=0;i<n;i++)p.quadraticCurveTo(q[i][0],q[i][1],...mid(q[i],q[(i+1)%n]));p.closePath();return p}
@@ -317,19 +345,51 @@ function edgeDist(o,x,y){let d=1e9;for(let i=0,j=o.length-1;i<o.length;j=i++){co
 function shapeOf(h){
   const key=K(h.n);if(shapes[key])return shapes[key];
   const o=h.outline,F=field(h),xs=o.map(p=>p[0]),ys=o.map(p=>p[1]),R=4,x0=Math.min(...xs)-8,y0=Math.min(...ys)-8,w=Math.ceil((Math.max(...xs)+8-x0)/R),ht=Math.ceil((Math.max(...ys)+8-y0)/R);
-  const heat=document.createElement('canvas');heat.width=w;heat.height=ht;const c=heat.getContext('2d'),im=c.createImageData(w,ht);
-  for(let j=0;j<ht;j++)for(let i=0;i<w;i++){const s=slopeAt(F,x0+(i+.5)*R,y0+(j+.5)*R),q=rampAt(Math.hypot(s[0],s[1])),k=(j*w+i)*4;im.data[k]=q[0];im.data[k+1]=q[1];im.data[k+2]=q[2];im.data[k+3]=255}
-  c.putImageData(im,0,0);
-  return shapes[key]={heat,x0,y0,w:w*R,h:ht*R,path:loopPath(o),bunkers:(h.bunkers||[]).map(loopPath),gaps:(h.nodata||[]).map(loopPath),cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2,grid:{}};
+  return shapes[key]={heat:{},x0,y0,w:w*R,h:ht*R,path:loopPath(o),bunkers:(h.bunkers||[]).map(loopPath),gaps:(h.nodata||[]).map(loopPath),cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2,grid:{}};
+}
+function heatOf(h,S){ // the green's surface in the current look, drawn once per hole
+  if(S.heat[look])return S.heat[look];
+  const q=LOOKS[look],R=q.R,F=field(h),E=q.height?heightOf(h):null,w=Math.ceil(S.w/R),ht=Math.ceil(S.h/R),cv=document.createElement('canvas');cv.width=w;cv.height=ht;const c=cv.getContext('2d'),im=c.createImageData(w,ht);
+  for(let j=0;j<ht;j++)for(let i=0;i<w;i++){const x=S.x0+(i+.5)*R,y=S.y0+(j+.5)*R,s=slopeAt(F,x,y);let k;if(E){const l=(s[0]*.6+s[1]*.8)*3;k=elev((E.at(x,y)-E.lo)/(E.hi-E.lo||1)).map(a=>a+l)}else k=q.fill(Math.hypot(s[0],s[1]));const n=(j*w+i)*4;im.data[n]=k[0];im.data[n+1]=k[1];im.data[n+2]=k[2];im.data[n+3]=255}
+  c.putImageData(im,0,0);return S.heat[look]=cv;
+}
+/* Height in cm, worked out from the slopes: neighbouring points differ by the slope between them (least squares, relaxed until
+   settled). An estimate, good for shape and for which side is higher. Contour lines every 5 cm, a heavier one every 20 cm. */
+const heights={};
+function heightOf(h){
+  const key=K(h.n);if(heights[key])return heights[key];
+  const F=field(h),n=F.nx,m=F.ny,cm=F.step/h.k,a=new Float32Array(n*m),ok=new Uint8Array(n*m),P=[];
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++)if(inPoly(h.outline,F.x0+i*F.step,F.y0+j*F.step)){ok[j*n+i]=1;P.push(j*n+i)}
+  const N=P.length,nb=new Int32Array(N*4).fill(-1),dz=new Float32Array(N*4);
+  P.forEach((q,t)=>[[1,0,q%n<n-1],[-1,0,q%n>0],[n,1,q<n*(m-1)],[-n,1,q>=n]].forEach(([o,ax,inn],e)=>{if(inn&&ok[q+o]){nb[t*4+e]=q+o;dz[t*4+e]=(o>0?1:-1)*(F.a[q*2+ax]+F.a[(q+o)*2+ax])/20*cm}}));
+  for(let it=0;it<500;it++){let mv=0;for(let t=0;t<N;t++){let s=0,k=0;for(let e=t*4;e<t*4+4;e++)if(nb[e]>=0){s+=a[nb[e]]+dz[e];k++}if(k){const d=1.97*(s/k-a[P[t]]);a[P[t]]+=d;if(d>mv)mv=d;else if(-d>mv)mv=-d}}if(mv<.002)break}
+  // carry the surface a few steps past the edge so lines run cleanly up to the outline
+  for(let g=0;g<4;g++){const add=[];for(let q=0;q<n*m;q++){if(ok[q])continue;let s=0,k=0;const x=q%n;for(const [o,inn] of [[1,x<n-1],[-1,x>0],[n,q<n*(m-1)],[-n,q>=n]])if(inn&&ok[q+o]){s+=a[q+o];k++}if(k)add.push([q,s/k])}for(const [q,v] of add){a[q]=v;ok[q]=1}}
+  const at=(x,y)=>{const u=Math.max(0,Math.min(n-1.001,(x-F.x0)/F.step)),v=Math.max(0,Math.min(m-1.001,(y-F.y0)/F.step)),i=u|0,j=v|0,t=u-i,w=v-j,q=j*n+i;return(a[q]*(1-t)+a[q+1]*t)*(1-w)+(a[q+n]*(1-t)+a[q+n+1]*t)*w};
+  let lo=1e9,hi=-1e9,L=null,U=null;const bad=(x,y)=>(h.nodata||[]).some(g=>inPoly(g,x,y));
+  for(const q of P){const x=F.x0+q%n*F.step,y=F.y0+(q/n|0)*F.step;if(edgeDist(h.outline,x,y)<h.k*1.6||bad(x,y))continue;if(a[q]<lo){lo=a[q];L=[x,y]}if(a[q]>hi){hi=a[q];U=[x,y]}}
+  // contour lines as sharp paths (marching squares on a half-step grid)
+  const thin=new Path2D(),bold=new Path2D(),d=F.step/2,nx=2*n-1,ny=2*m-1,Z=new Float32Array(nx*ny).fill(NaN);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i>>1,y=j>>1,q=y*n+x;if(ok[q]&&(!(i&1)||ok[q+1])&&(!(j&1)||ok[q+n])&&(!(i&1)||!(j&1)||ok[q+n+1]))Z[j*nx+i]=at(F.x0+i*d,F.y0+j*d)}
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=j*nx+i,A=Z[q],B=Z[q+1],C=Z[q+nx+1],D=Z[q+nx];if(!(A===A&&B===B&&C===C&&D===D))continue;
+    const x=F.x0+i*d,y=F.y0+j*d,mn=Math.min(A,B,C,D),mx=Math.max(A,B,C,D);
+    for(let v=Math.floor(mn/5)+1;v*5<=mx;v++){const l=v*5,X=[],e=(p,r,x1,y1,x2,y2)=>{if((p<l)!==(r<l)){const t=(l-p)/(r-p);X.push([x1+(x2-x1)*t,y1+(y2-y1)*t])}};
+      e(A,B,x,y,x+d,y);e(B,C,x+d,y,x+d,y+d);e(C,D,x+d,y+d,x,y+d);e(D,A,x,y+d,x,y);
+      const g=v%4===0?bold:thin;for(let t=0;t+1<X.length;t+=2){g.moveTo(...X[t]);g.lineTo(...X[t+1])}}}
+  return heights[key]={at,lo,hi,L,U,thin,bold};
 }
 // slopes around the green (what a short or wide approach does): decoded once per hole, tinted darker than the green itself
 const arounds={};
 function aroundOf(h){
   const key=K(h.n);if(key in arounds)return arounds[key];if(!h.around)return arounds[key]=null;
   const A=h.around,bin=atob(A.b64),a=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i)<<24>>24;
-  const F={...A,a},c=document.createElement('canvas');c.width=A.nx;c.height=A.ny;const x=c.getContext('2d'),im=x.createImageData(A.nx,A.ny);
-  for(let i=0;i<A.nx*A.ny;i++){const v=Math.hypot(a[i*2],a[i*2+1])/10;if(!v)continue;const q=rampAt(v);im.data.set([q[0],q[1],q[2],255],i*4)}
-  x.putImageData(im,0,0);return arounds[key]={F,heat:c,grid:{}};
+  return arounds[key]={F:{...A,a},heat:{},grid:{}};
+}
+function aroundHeat(A){
+  if(A.heat[look])return A.heat[look];
+  const {a,nx,ny}=A.F,c=document.createElement('canvas');c.width=nx;c.height=ny;const x=c.getContext('2d'),im=x.createImageData(nx,ny);
+  for(let i=0;i<nx*ny;i++){const v=Math.hypot(a[i*2],a[i*2+1])/10;if(!v)continue;const q=LOOKS[look].fill(v);im.data.set([q[0],q[1],q[2],255],i*4)}
+  x.putImageData(im,0,0);return A.heat[look]=c;
 }
 function aroundGrid(h,A,S,m){
   if(A.grid[m])return A.grid[m];
@@ -340,8 +400,9 @@ function aroundGrid(h,A,S,m){
     const s=[F.a[q]/10,F.a[q+1]/10],v=Math.hypot(s[0],s[1]);N.push({x,y,ux:s[0]/v,uy:s[1]/v,v})}
   return A.grid[m]=N;
 }
-function arrow(c,x,y,ux,uy,L,lw,hd){
+function arrow(c,x,y,ux,uy,L,lw,hd,open){
   const tx=x+ux*L,ty=y+uy*L,bx=tx-ux*hd*1.5,by=ty-uy*hd*1.5;
+  if(open){lw*=.92;hd*=.86;c.lineWidth=lw;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(x-ux*L,y-uy*L);c.lineTo(tx,ty);c.moveTo(bx-uy*hd,by+ux*hd);c.lineTo(tx,ty);c.lineTo(bx+uy*hd,by-ux*hd);c.stroke();return}
   c.lineWidth=lw;c.beginPath();c.moveTo(x-ux*L,y-uy*L);c.lineTo(bx,by);c.stroke();
   c.beginPath();c.moveTo(tx,ty);c.lineTo(bx-uy*hd,by+ux*hd);c.lineTo(bx+uy*hd,by-ux*hd);c.fill();
 }
@@ -358,49 +419,64 @@ function gridOf(h,S,m){
 let mapQ=0;const queueMap=()=>{if(!mapQ)mapQ=requestAnimationFrame(()=>{mapQ=0;drawMap()})};
 function drawMap(){
   view.classList.toggle('drawn',!photo);if(photo||!DATA||!base.w||!H())return;
-  const h=H(),S=shapeOf(h),dpr=Math.min(3,devicePixelRatio||1),W=view.clientWidth,V=view.clientHeight,c=mcx;
+  const q0=LOOKS[look],h=H(),S=shapeOf(h),dpr=Math.min(3,devicePixelRatio||1),W=view.clientWidth,V=view.clientHeight,c=mcx;
   if(mapC.width!==Math.round(W*dpr)||mapC.height!==Math.round(V*dpr)){mapC.width=Math.round(W*dpr);mapC.height=Math.round(V*dpr)}
   const z=base.w*T.s/IW;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,V);
   c.setTransform(dpr*z,0,0,dpr*z,dpr*T.x,dpr*T.y);c.lineJoin='round';
-  const A=aroundOf(h);if(A){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.globalAlpha=.42;const q=A.F.step;c.drawImage(A.heat,-q/2,-q/2,A.F.nx*q,A.F.ny*q);c.globalAlpha=1}
-  for(const b of S.bunkers){c.fillStyle='#e9d6a4';c.fill(b);c.strokeStyle='#b99f62';c.lineWidth=1.5/z;c.stroke(b)}
-  c.save();c.clip(S.path);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(S.heat,S.x0,S.y0,S.w,S.h);
+  const A=aroundOf(h);if(A&&q0.tint){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.globalAlpha=q0.tint;const q=A.F.step;c.drawImage(aroundHeat(A),-q/2,-q/2,A.F.nx*q,A.F.ny*q);c.globalAlpha=1}
+  for(const b of S.bunkers){c.fillStyle=q0.bunk[0];c.fill(b);c.strokeStyle=q0.bunk[1];c.lineWidth=1.5/z;c.stroke(b)}
+  c.save();c.clip(S.path);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(heatOf(h,S),S.x0,S.y0,S.w,S.h);
   // the outer strip has no readings of its own, so fade it to a plain fringe
-  c.strokeStyle='rgba(126,168,112,.45)';c.lineWidth=1.3*h.k;c.stroke(S.path);c.strokeStyle='#7ea870';c.lineWidth=.7*h.k;c.stroke(S.path);
+  if(q0.fringe){c.strokeStyle=q0.fringe[0];c.lineWidth=1.3*h.k;c.stroke(S.path);c.strokeStyle=q0.fringe[1];c.lineWidth=.7*h.k;c.stroke(S.path)}
+  const E=q0.height?heightOf(h):null;if(E){c.lineCap='round';c.strokeStyle='rgba(138,74,31,.8)';c.lineWidth=1.1/z;c.stroke(E.thin);c.strokeStyle='#8a4a1f';c.lineWidth=2.3/z;c.stroke(E.bold)}
   for(const g of S.gaps){c.save();c.clip(g);c.fillStyle='#8d948f';c.fillRect(S.x0,S.y0,S.w,S.h);c.strokeStyle='#6d746f';c.lineWidth=3/z;c.beginPath();for(let q=-S.h;q<S.w;q+=11/z){c.moveTo(S.x0+q,S.y0+S.h);c.lineTo(S.x0+q+S.h,S.y0)}c.stroke();c.restore()}
-  c.restore();c.strokeStyle='#fff';c.lineWidth=2/z;c.stroke(S.path);
+  c.restore();c.strokeStyle=q0.edge;c.lineWidth=2/z;c.stroke(S.path);
   // the source has an arrow every 3 ft (m=1): show all of them where they fit, and fill in between when zoomed. Around the green stays sparser.
   const u=.9144*h.k*z,fit=(M,px)=>M.find(q=>u*q>=px)||6,m=fit([.5,.6,.75,.85,1,1.2,1.4,1.6,2,3,4,6],11.8*Math.min(2,Math.max(1,T.s)**.55)),g=u*m,L=Math.min(15,g*.41),lw=Math.max(1.5,Math.min(3.2,L*.21)),hd=Math.max(2.9,Math.min(6.4,L*.46));
   const ma=fit([.5,.75,1,1.5,2,3,4,6],17.5*Math.min(2.2,T.s**.7)),La=Math.min(17,u*ma*.38);
   c.setTransform(dpr,0,0,dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.lineCap='butt';
-  if(A){c.fillStyle=c.strokeStyle='rgba(255,255,255,.8)';for(const n of aroundGrid(h,A,S,ma)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)arrow(c,x,y,n.ux,n.uy,La*.85,Math.max(1.45,Math.min(3,La*.18)),Math.max(2.8,Math.min(6.3,La*.4)))}}
+  if(A){for(const n of aroundGrid(h,A,S,ma)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)c.fillStyle=c.strokeStyle=q0.out(n.v),arrow(c,x,y,n.ux,n.uy,La*.85,Math.max(1.45,Math.min(3,La*.18)),Math.max(2.8,Math.min(6.3,La*.4)),q0.open)}}
   // slope numbers: dark on a white tag so they stand out in sunlight; the arrows either side move over to make room
   const per=g>=18?4:6,fn=Math.max(14.5,Math.min(18,g*.75)),cw=fn*1.32+4,ch=fn*.98,tag=[],all=gridOf(h,S,m),nums=new Set(),hits=(q,n,r)=>Math.abs(q[0]-n.x)*z<cw/2+r&&Math.abs(q[1]-n.y)*z<ch/2+r;
   // no half-covered numbers: leave out a tag that touches a pin, the aim marker, the tapped spot or the putt line
   const pp=Object.values(pins[K(h.n)]||{}).filter(Array.isArray),line=result?result.sim.path.map(q=>[q[0]*h.k,q[1]*h.k]):[];if(result)pp.push(result.aim.map(q=>q*h.k));if(spot)pp.push(spot);
-  const near=n=>pp.some(q=>hits(q,n,11))||line.some(q=>hits(q,n,3));
+  const ends=E?[[E.U,'High','#8a4a1f'],[E.L,'Low','#12695f']].filter(e=>e[0]&&!pp.some(q=>Math.abs(q[0]-e[0][0])*z<32&&Math.abs(q[1]-e[0][1])*z<24)&&!line.some(q=>Math.abs(q[0]-e[0][0])*z<23&&Math.abs(q[1]-e[0][1])*z<14)):[];
+  const near=n=>pp.some(q=>hits(q,n,11))||line.some(q=>hits(q,n,3))||ends.some(e=>hits(e[0],n,e[1]==='High'?20:18)&&Math.abs(e[0][1]-n.y)*z<ch/2+12);
   for(const n of all)if(!(n.j&1)&&(n.i+(n.j&2?per/2:0))%per===0&&n.d*h.k*z>cw*.5+2&&!near(n))nums.add(n.i+','+n.j);
   for(const n of all){let x=n.x*z+T.x;const y=n.y*z+T.y;if(x<-20||y<-20||x>W+20||y>V+20)continue;
     if(nums.has(n.i+','+n.j)){tag.push([x,y,n.v]);continue}
-    c.fillStyle=c.strokeStyle=n.v>4.3?'#fff':'#16241a';
+    c.fillStyle=c.strokeStyle=q0.arrow(n.v);
     const side=nums.has((n.i-1)+','+n.j)?1:nums.has((n.i+1)+','+n.j)?-1:0;
     if(n.v<.15){c.beginPath();c.arc(x+side*Math.max(0,cw/2+4-g),y,2.2,0,7);c.fill();continue}
     let l=L,hh=hd;if(side){const need=()=>cw/2+1.2+Math.max(Math.abs(n.ux)*l,Math.abs(n.uy)*hh)-g;if(need()>g*.3){l=L*.72;hh=hd*.88}x+=side*Math.max(0,need())}
-    arrow(c,x,y,n.ux,n.uy,l,lw,hh)}
-  c.font=`700 ${fn}px "Barlow Condensed",sans-serif`;
-  for(const [x,y,v] of tag){c.fillStyle='#fff';c.strokeStyle='rgba(15,28,20,.55)';c.lineWidth=1;c.beginPath();c.roundRect?c.roundRect(x-cw/2,y-ch/2,cw,ch,3.5):c.rect(x-cw/2,y-ch/2,cw,ch);c.fill();c.stroke();c.fillStyle='#0b1a12';c.fillText(v.toFixed(1),x,y+.7)}
+    arrow(c,x,y,n.ux,n.uy,l,lw,hh,q0.open)}
+  const pill=(x,y,w,t,r)=>{c.beginPath();c.roundRect?c.roundRect(x-w/2,y-t/2,w,t,r):c.rect(x-w/2,y-t/2,w,t)};
+  c.font=`700 ${fn+(q0.tag?0:1)}px ${q0.font},sans-serif`;c.lineJoin='round';
+  if(!q0.tag)for(const [x,y,v] of tag){const t=v.toFixed(1);c.strokeStyle=q0.halo;c.lineWidth=5;c.strokeText(t,x,y+.7);c.fillStyle=q0.num;c.fillText(t,x,y+.7)}
+  else   for(const [x,y,v] of tag){c.fillStyle='#fff';c.strokeStyle='rgba(15,28,20,.55)';c.lineWidth=1;pill(x,y,cw,ch,3.5);c.fill();c.stroke();c.fillStyle=q0.num;c.fillText(v.toFixed(1),x,y+.7)}
+  c.font=`700 14px ${q0.font},sans-serif`;for(const [p,t,k] of ends){const x=p[0]*z+T.x,y=p[1]*z+T.y;c.fillStyle=k;pill(x,y,38,20,10);c.fill();c.fillStyle='#fff';c.fillText(t,x,y+.7)}
   if(!result)depthScale(h,S,c,z,W,V);
 }
 // metres on from the front edge, along the approach: with the Front distance this gives the carry to any part of the green
 function depthScale(h,S,c,z,W,V){
   const ys=h.outline.map(p=>p[1]),front=Math.max(...ys),back=Math.min(...ys),X=y=>{const r=[];for(let i=0,o=h.outline,j=o.length-1;i<o.length;j=i++)if((o[i][1]>y)!=(o[j][1]>y))r.push(o[i][0]+(y-o[i][1])*(o[j][0]-o[i][0])/(o[j][1]-o[i][1]));return r};
-  c.font='700 13px "Barlow Condensed",sans-serif';
+  const q0=LOOKS[look];c.font=`700 13px ${q0.font},sans-serif`;
   for(let d=5;front-d*h.k>back;d+=5){const y=front-d*h.k,py=y*z+T.y,r=X(y);if(!r.length||py<8||py>V-8)continue;
     const a=Math.min(...r)*z+T.x,b=Math.max(...r)*z+T.x;c.strokeStyle='rgba(20,30,24,.4)';c.lineWidth=1;c.setLineDash([5,4]);c.beginPath();c.moveTo(a,py);c.lineTo(b,py);c.stroke();c.setLineDash([]);
-    for(const x of [Math.max(17,a-17),Math.min(W-17,b+17)]){c.fillStyle='rgba(11,26,18,.92)';c.beginPath();c.roundRect?c.roundRect(x-15,py-8.5,30,17,5):c.rect(x-15,py-8.5,30,17);c.fill();c.fillStyle='#fff';c.fillText(d+' m',x,py+.5)}}
+    for(const x of [Math.max(17,a-17),Math.min(W-17,b+17)]){c.fillStyle=q0.lab[0];c.beginPath();c.roundRect?c.roundRect(x-15,py-8.5,30,17,5):c.rect(x-15,py-8.5,30,17);c.fill();c.fillStyle=q0.lab[1];c.fillText(d+' m',x,py+.5)}}
 }
-document.fonts?.ready.then(queueMap);document.fonts?.load?.('700 14px "Barlow Condensed"').then(queueMap).catch(()=>{});
-document.querySelector('#key i').style.background='linear-gradient(90deg,'+[0,1,2,3,4,5,6].map(v=>`rgb(${rampAt(v)}) ${v/6*100}%`)+')';
+document.fonts?.ready.then(queueMap);for(const q of Object.values(LOOKS))document.fonts?.load?.(`700 14px ${q.font}`).then(queueMap).catch(()=>{}); // all looks, so they are kept for use without signal
+function setLook(l,say){
+  look=l;const q=LOOKS[l],R=document.documentElement;if(l==='heat')delete R.dataset.look;else R.dataset.look=l;
+  document.querySelector('meta[name=theme-color]').content=q.bar;
+  const bar=g=>`<i style="background:linear-gradient(90deg,${g})"></i>`;
+  $('key').innerHTML=l==='book'?`<i class="six" style="background:linear-gradient(90deg,${BKA.map((b,i)=>`${b[1]} ${i/6*100}% ${(i+1)/6*100}%`)})"></i><div class="six"><span>&lt;1</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5%+</span></div>`:
+    l==='contour'?bar([0,.35,.65,1].map(t=>`rgb(${elev(t).map(Math.round)}) ${t*100}%`))+'<div><span>Low</span><span>High</span></div><small>Each line is 5 cm</small>':
+    bar([0,1,2,3,4,5,6].map(v=>`rgb(${rampAt(v)}) ${v/6*100}%`))+'<div><span>0</span><span>2</span><span>4</span><span>6%+</span></div>';
+  $('key').setAttribute('aria-label',l==='contour'?'Colour key: low to high ground, each line is 5 cm of height':'Colour key: slope in percent');
+  if(say){store.set('look',l);photo=false;store.set('photo',false);toast(q.name,1400);if(DATA)drawResult();queueMap()}
+}
+setLook(look);
 
 /* ---------- gestures ---------- */
 const cap=id=>{try{view.setPointerCapture(id)}catch(_){}};
@@ -478,8 +554,8 @@ function drawResult(){
   const k=H().k,P=pins[K(H().n)],path=result.sim.path.map(p=>(p[0]*k).toFixed(1)+','+(p[1]*k).toFixed(1)).join(' ');
   const ax=result.aim[0]*k,ay=result.aim[1]*k;
   g.innerHTML=`<line class="pw" data-w="1.6" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#13170d" opacity=".55"/><line class="pw" data-w=".8" x1="${P.ball[0]}" y1="${P.ball[1]}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-dasharray="6 5"/>
-  <polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="${photo?'#13170d':'#fff'}" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="${photo?'#ffd23f':'#1b3fc4'}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  <polyline class="pw" data-w="2.2" points="${path}" fill="none" stroke="${photo?'#13170d':LOOKS[look].path[0]}" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline class="pw" data-w="1.2" points="${path}" fill="none" stroke="${photo?'#ffd23f':LOOKS[look].path[1]}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const cm=Math.round(Math.abs(result.off)*100),cups=Math.abs(result.off)/0.108,side=result.off>0?'right':'left';
   // aim marker, a measured bracket from the hole to it, and its label: drawn above the hole flag
   const hx=P.hole[0],hy=P.hole[1],ux=ax-hx,uy=ay-hy,ul=Math.hypot(ux,uy)||1;
@@ -506,9 +582,9 @@ function drawResult(){
   $('bSub').textContent=`${result.dist.toFixed(1)} m putt · ${Math.abs(rise)<2?'level':(rise>0?`${rise} cm uphill`:`${-rise} cm downhill`)} · hit it like ${result.flat.toFixed(1)} m on the flat · Stimp ${stimp}${brk!==100?` · break ${brk}%`:''}`;
   // cup-width ruler: the hole in the middle, the aim point to scale
   const n=Math.max(3,Math.ceil(cups)+1),W=300,c=W/2,u=(W/2-14)/n,axr=c+(result.off>0?1:-1)*cups*u;
-  let s='';for(let i=-n;i<=n;i++)s+=`<line x1="${c+i*u}" x2="${c+i*u}" y1="${i%5?20:16}" y2="28" stroke="#5f7d69" stroke-width="1.5"/>`;
-  s+=`<line x1="14" x2="${W-14}" y1="28" y2="28" stroke="#5f7d69" stroke-width="1.5"/><circle cx="${c}" cy="24" r="${u/2}" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
-  if(cm>=4)s+=`<line x1="${c}" x2="${axr}" y1="10" y2="10" stroke="#ffd23f" stroke-width="2"/><circle cx="${axr}" cy="24" r="7" fill="none" stroke="#ffd23f" stroke-width="3"/><line x1="${axr}" x2="${axr}" y1="10" y2="17" stroke="#ffd23f" stroke-width="2"/>`;
+  let s='';for(let i=-n;i<=n;i++)s+=`<line x1="${c+i*u}" x2="${c+i*u}" y1="${i%5?20:16}" y2="28" stroke="var(--tick)" stroke-width="1.5"/>`;
+  s+=`<line x1="14" x2="${W-14}" y1="28" y2="28" stroke="var(--tick)" stroke-width="1.5"/><circle cx="${c}" cy="24" r="${u/2}" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
+  if(cm>=4)s+=`<line x1="${c}" x2="${axr}" y1="10" y2="10" stroke="var(--flag)" stroke-width="2"/><circle cx="${axr}" cy="24" r="7" fill="none" stroke="var(--flag)" stroke-width="3"/><line x1="${axr}" x2="${axr}" y1="10" y2="17" stroke="var(--flag)" stroke-width="2"/>`;
   $('ruler').innerHTML=s;
   $('rulerT').textContent=cm<4?'Inside the cup':`${cups<1?'Less than 1':cups.toFixed(1)} cup${cups>=1.05?'s':''} ${side} · each tick is one cup (10.8 cm)`;
   $('banner').classList.add('on');placeRst();
@@ -607,9 +683,9 @@ function drawFingers(){
   else{const L=Math.round(f.L*100);
     b.innerHTML=`<b>${f.n} finger${f.n>1?'s':''}</b> ${shortArm(f.L)} · ${dir}`;
     const fx=i=>150+(dir==='right'?1:-1)*(14+i*22);
-    let svg=`<svg viewBox="0 0 300 70" aria-hidden="true"><line x1="10" y1="56" x2="290" y2="56" stroke="#5f7d69" stroke-width="2"/><ellipse cx="150" cy="56" rx="9" ry="4" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
+    let svg=`<svg viewBox="0 0 300 70" aria-hidden="true"><line x1="10" y1="56" x2="290" y2="56" stroke="var(--tick)" stroke-width="2"/><ellipse cx="150" cy="56" rx="9" ry="4" fill="#000" stroke="#fff" stroke-width="1.5"/>`;
     for(let i=0;i<f.n;i++)svg+=`<rect x="${fx(i)-10}" y="8" width="20" height="44" rx="9" fill="#e8c2a0" stroke="#13170d" stroke-width="1.5"/>`;
-    const ex=fx(f.n-1)+(dir==='right'?10:-10);svg+=`<line x1="${ex}" y1="4" x2="${ex}" y2="66" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${ex}" y="68" font-size="11" fill="#ffd23f" text-anchor="${dir==='right'?'start':'end'}" font-family="Barlow,sans-serif"> aim</text></svg>`;
+    const ex=fx(f.n-1)+(dir==='right'?10:-10);svg+=`<line x1="${ex}" y1="4" x2="${ex}" y2="66" stroke="var(--flag)" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${ex}" y="68" font-size="11" fill="var(--flag)" text-anchor="${dir==='right'?'start':'end'}" font-family="Barlow,sans-serif"> aim</text></svg>`;
     d.innerHTML=svg+`Stand behind your ball, arm out with <b>${f.n} finger${f.n>1?'s':''}</b> about <b>${L} cm</b> from your eye (${armWords(f.L)}). Put the inside edge of your first finger on the hole, fingers to the <b>${dir}</b>. Aim at the outside edge of the last finger.`}
   b.setAttribute('aria-expanded',fgOpen);d.hidden=!fgOpen;placeRst();
 }
@@ -739,9 +815,11 @@ let lock=null;const wake=async()=>{try{lock=await navigator.wakeLock?.request('s
 $('stimp').innerHTML=[8,9,10,11,12,13].map(s=>`<button data-s="${s}">${s}</button>`).join('');
 $('brk').innerHTML=[60,70,80,90,100,110,120].map(s=>`<button data-b="${s}">${s}%</button>`).join('');
 $('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;brk=+b.dataset.b;store.set('brk',brk);syncSet();if(result)read()};
-const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#pic button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.p==='1')===photo));document.querySelectorAll('#fw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===fw));document.querySelectorAll('#arm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===armLen))};
+const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#pic button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.p==='1')===photo));document.querySelectorAll('#looks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===look));document.querySelectorAll('#fw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===fw));document.querySelectorAll('#arm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===armLen))};
 $('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
+$('looks').onclick=e=>{const b=e.target.closest('button');if(!b)return;setLook(b.dataset.l,true);syncSet();closeSoon()};
+$('bLook').onclick=()=>{const k=Object.keys(LOOKS);setLook(k[(k.indexOf(look)+1)%k.length],true)};
 $('pic').onclick=e=>{const b=e.target.closest('button');if(!b)return;photo=b.dataset.p==='1';store.set('photo',photo);syncSet();drawMap();drawResult();closeSoon()};
 const closeSoon=()=>setTimeout(()=>$('sheet').classList.remove('on'),280);
 $('clr').onclick=()=>{clearPins();closeSoon()};
