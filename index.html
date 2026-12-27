@@ -426,26 +426,33 @@ function aroundGrid(h,A,S,m){
   return A.grid[m]=N;
 }
 // arrows live on their own layer, grouped by colour so hundreds can be redrawn quickly while they drift
-let arrows=new Map(),drClock=0,drEnv=0;
+let arrows=new Map(),drClock=0,drStop=Infinity,arrowN=0;
 function addArrow(col,lw,hd,x,y,ux,uy,L,v,a,open){
   if(open){lw*=.92;hd*=.86}
   const k=col+lw.toFixed(2)+a+(L?'':'o');let g=arrows.get(k);if(!g)arrows.set(k,g={col,lw,a,open,dot:!L,q:[]});
-  g.q.push({x,y,ux,uy,L,hd,w:2*Math.PI/(2.8-1.4*Math.min(1,v/6)),m:Math.min(3.5,L*.36)});
+  g.q.push({x,y,ux,uy,L,hd,per:3-1.5*Math.min(1,v/6),wait:arrowN++*.618%1});
 }
 function paintArrows(){
-  const c=acx,dpr=Math.min(3,devicePixelRatio||1),e=result?0:drEnv;
+  const c=acx,dpr=Math.min(3,devicePixelRatio||1),e=!result&&drClock;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,mapA.width,mapA.height);c.setTransform(dpr,0,0,dpr,0,0);
   for(const g of arrows.values()){
     c.globalAlpha=g.a;c.strokeStyle=c.fillStyle=g.col;c.lineWidth=g.lw;c.lineCap=g.open?'round':'butt';c.lineJoin='round';c.beginPath();
     if(g.dot){for(const n of g.q){c.moveTo(n.x+2.2,n.y);c.arc(n.x,n.y,2.2,0,7)}c.fill();continue}
+    // each arrow flows downhill inside its own space: the tip is cropped at the front while the tail comes back in from behind
     const H=g.open?null:[];
     for(const n of g.q){
-      const d=e?e*n.m*(1-Math.cos(n.w*drClock))/2:0,x=n.x+n.ux*d,y=n.y+n.uy*d,tx=x+n.ux*n.L,ty=y+n.uy*n.L,bx=tx-n.ux*n.hd*1.5,by=ty-n.uy*n.hd*1.5,ox=n.uy*n.hd,oy=n.ux*n.hd;
-      c.moveTo(x-n.ux*n.L,y-n.uy*n.L);
-      if(g.open){c.lineTo(tx,ty);c.moveTo(bx-ox,by+oy);c.lineTo(tx,ty);c.lineTo(bx+ox,by-oy)}
-      else{c.lineTo(bx,by);H.push(tx,ty,bx-ox,by+oy,bx+ox,by-oy)}
+      const {x,y,ux,uy,L,hd}=n,t=e?Math.max(0,Math.min(drClock/n.per-n.wait,Math.ceil(drStop/n.per-n.wait))):0,P=2*L+Math.max(4,L*.6),f=(t%1)*P,
+        X=(a,b)=>x+ux*a-uy*b,Y=(a,b)=>y+uy*a+ux*b;
+      for(const d of f?[f,f-P]:[0]){
+        const tip=L+d,neck=tip-hd*1.5,s0=Math.max(-L,d-L),s1=Math.min(L,g.open?tip:neck);
+        if(s1>s0){c.moveTo(X(s0,0),Y(s0,0));c.lineTo(X(s1,0),Y(s1,0))}
+        const h0=Math.max(-L,neck),h1=Math.min(L,tip);if(h1<=h0)continue;
+        const w0=(tip-h0)/1.5,w1=(tip-h1)/1.5;
+        if(g.open){for(const q of [1,-1]){c.moveTo(X(h0,q*w0),Y(h0,q*w0));c.lineTo(X(h1,q*w1),Y(h1,q*w1))}}
+        else H.push(X(h0,w0),Y(h0,w0),X(h1,w1),Y(h1,w1),X(h1,-w1),Y(h1,-w1),X(h0,-w0),Y(h0,-w0));
+      }
     }
-    c.stroke();if(H){c.beginPath();for(let i=0;i<H.length;i+=6){c.moveTo(H[i],H[i+1]);c.lineTo(H[i+2],H[i+3]);c.lineTo(H[i+4],H[i+5]);c.closePath()}c.fill()}
+    c.stroke();if(H){c.beginPath();for(let i=0;i<H.length;i+=8){c.moveTo(H[i],H[i+1]);c.lineTo(H[i+2],H[i+3]);c.lineTo(H[i+4],H[i+5]);c.lineTo(H[i+6],H[i+7]);c.closePath()}c.fill()}
   }
   c.globalAlpha=1;
 }
@@ -477,7 +484,7 @@ function drawMap(){
   // the source has an arrow every 3 ft (m=1): show all of them where they fit, and fill in between when zoomed. Around the green stays sparser.
   const u=.9144*h.k*z,fit=(M,px)=>M.find(q=>u*q>=px)||6,m=fit([.5,.6,.75,.85,1,1.2,1.4,1.6,2,3,4,6],11.8*Math.min(2,Math.max(1,T.s)**.55)),g=u*m,L=Math.min(15,g*.41),lw=Math.max(1.5,Math.min(3.2,L*.21)),hd=Math.max(2.9,Math.min(6.4,L*.46));
   const ma=fit([.5,.75,1,1.5,2,3,4,6],17.5*Math.min(2.2,T.s**.7)),La=Math.min(17,u*ma*.38);
-  arrows=new Map();
+  arrows=new Map();arrowN=0;if(pts.size||drag)drClock=0; // whole arrows while the map is being moved
   // during a putt read the arrows fade, except within a metre of the line: those are the slopes that move this putt
   const full=result?result.sim.path:[],every=Math.ceil(full.length/80),trk=full.filter((_,i)=>i%every===0),fade=n=>!result||trk.some(q=>Math.hypot(q[0]-n.x/h.k,q[1]-n.y/h.k)<1)?1:.35;
   if(A){for(const n of aroundGrid(h,A,S,ma)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)addArrow(q0.out(n.v),Math.max(1.45,Math.min(3,La*.18)),Math.max(2.8,Math.min(6.3,La*.4)),x,y,n.ux,n.uy,La*.85,n.v,fade(n),q0.open)}}
@@ -637,7 +644,7 @@ function drawResult(){
   $('rulerT').textContent=cm<4?'Inside the cup':`${cups<1?'Less than 1':cups.toFixed(1)} cup${cups>=1.05?'s':''} ${side} · each tick is one cup (10.8 cm)`;
   $('banner').classList.add('on');placeRst();keepInView();rollFrame();
 }
-/* ---------- movement: the ball rolling along the line, and arrows drifting downhill ---------- */
+/* ---------- movement: the ball rolling along the line, and arrows flowing downhill ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let motion=store.get('motion',null);const moving=()=>motion==null?!calm.matches:motion;
 let roll=null;
@@ -673,11 +680,12 @@ function drift(now){
   drRaf=0;if(!canDrift())return;
   if(now-drLast<30){drRaf=requestAnimationFrame(drift);return}  // 30 a second is plenty for a slow drift
   const dt=drLast?Math.min(.1,(now-drLast)/1000):0;drLast=now;drClock+=dt;
-  const on=now-drSince<10000;drEnv=Math.max(0,Math.min(1,drEnv+(on?dt/.6:-dt/.8)));
-  if(!on&&!drEnv)drClock=0;paintArrows();
-  if(on||drEnv)drRaf=requestAnimationFrame(drift);
+  const on=now-drSince<10000;
+  if(!on&&drStop===Infinity)drStop=drClock;             // time is up: every arrow finishes its loop and stops whole
+  if(drClock>drStop+3.1){drClock=0;drStop=Infinity}
+  paintArrows();if(on||drClock)drRaf=requestAnimationFrame(drift);
 }
-function kick(){clearTimeout(drT);drT=setTimeout(()=>{if(result){drEnv=drClock=0;return}drSince=performance.now();if(!drRaf&&canDrift()){drLast=0;drRaf=requestAnimationFrame(drift)}},320)}
+function kick(){clearTimeout(drT);drT=setTimeout(()=>{if(result||!drClock){drClock=0;drStop=Infinity}if(result)return;drSince=performance.now();if(!drRaf&&canDrift()){drLast=0;drRaf=requestAnimationFrame(drift)}},320)}
 ['pointerup','pointercancel','click','wheel'].forEach(t=>document.addEventListener(t,kick,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
 
@@ -901,7 +909,7 @@ $('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;brk=+b.data
 const syncSet=()=>{document.querySelectorAll('#brk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===brk));document.querySelectorAll('#stimp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===stimp));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('#pic button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.p==='1')===photo));document.querySelectorAll('#looks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===look));document.querySelectorAll('#motion button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===moving()));document.querySelectorAll('#fw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===fw));document.querySelectorAll('#arm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===armLen))};
 $('stimp').onclick=e=>{const b=e.target.closest('button');if(!b)return;stimp=+b.dataset.s;store.set('stimp',stimp);syncSet();if(result)read()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;store.set('mode',mode);syncSet()};
-$('motion').onclick=e=>{const b=e.target.closest('button');if(!b)return;motion=b.dataset.v==='1';store.set('motion',motion);if(!motion){stopRoll();drEnv=drClock=0;queueMap()}syncSet();closeSoon()};
+$('motion').onclick=e=>{const b=e.target.closest('button');if(!b)return;motion=b.dataset.v==='1';store.set('motion',motion);if(!motion){stopRoll();drClock=0;queueMap()}syncSet();closeSoon()};
 $('looks').onclick=e=>{const b=e.target.closest('button');if(!b)return;setLook(b.dataset.l,true);syncSet();closeSoon()};
 $('bLook').onclick=()=>{const k=Object.keys(LOOKS);setLook(k[(k.indexOf(look)+1)%k.length],true)};
 $('pic').onclick=e=>{const b=e.target.closest('button');if(!b)return;photo=b.dataset.p==='1';store.set('photo',photo);syncSet();drawMap();drawResult();closeSoon()};
