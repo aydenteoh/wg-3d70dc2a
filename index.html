@@ -31,8 +31,8 @@
 :root[data-look] body{background:var(--panel)}
 :root[data-look] body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:20}
 :root[data-look=book]{--bar:#1f4a36}:root[data-look=contour]{--bar:#24332c}
-:root[data-look=book] .hole{font-size:38px}:root[data-look=book] .dist{font-size:18px;gap:8px}:root[data-look=book] .par{font-size:17px}:root[data-look=book] .kp strong{font-size:22px;line-height:29px}:root[data-look=book] .fg b{font-size:17px}:root[data-look=book] .strip button{font-size:18px}:root[data-look=book] .banner #bMain{font-size:22px}
-:root[data-look=contour] .hole{font-size:40px}:root[data-look=contour] .dist{font-size:20px;gap:8px}:root[data-look=contour] .kp strong{font-size:25px;line-height:29px}
+:root[data-look=book] .hole{font-size:38px}:root[data-look=book] .dist{font-size:18px;gap:8px}:root[data-look=book] .par{font-size:17px}:root[data-look=book] .kp strong{font-size:18px}:root[data-look=book] .kp .pl strong{font-size:27px}:root[data-look=book] .fg b{font-size:17px}:root[data-look=book] .strip button{font-size:18px}:root[data-look=book] .banner #bMain{font-size:18px}
+:root[data-look=contour] .hole{font-size:40px}:root[data-look=contour] .dist{font-size:20px;gap:8px}:root[data-look=contour] .kp strong{font-size:20px}:root[data-look=contour] .kp .pl strong{font-size:29px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -67,27 +67,28 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .key div{display:flex;justify-content:space-between}.key .six{width:156px}.key .six span{flex:1;text-align:center}.key small{display:block;font-size:12px;margin-top:4px}
 .view:not(.drawn) .map,.view:not(.drawn) .key{display:none}
 .mk{cursor:grab}
-.banner{position:absolute;left:10px;right:10px;top:10px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:7px 8px;display:none;pointer-events:none}
+.banner{position:absolute;left:10px;right:10px;top:10px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:none;pointer-events:none}
 .banner.on{display:block}
-.banner #bMain{font:700 26px/1.05 var(--num);color:var(--flag);display:block}
+.banner #bMain{font:700 20px/1.05 var(--num);color:var(--flag);display:block}
 .banner small{color:var(--mute);font-size:14px;display:block;margin-top:4px}
-.banner svg{display:block;width:100%;max-width:420px;height:auto;margin-top:4px}
+.banner svg{display:block;width:100%;max-width:270px;height:auto;margin-top:2px}
 .banner .rt{font-size:13px;color:var(--ink);margin-top:1px}
-.kp{display:grid;grid-template-columns:1.25fr 1.15fr 1fr;gap:6px}
-.kp>div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:4px 7px 5px}
-.kp strong{display:block;font:700 29px/1 var(--num);color:var(--ink);white-space:nowrap}
-.kp strong i{font-style:normal;font-size:18px;vertical-align:3px;margin-right:2px}
+.kp{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.kp strong{display:block;font:700 22px/1 var(--num);color:var(--ink);white-space:nowrap}
+.kp strong i{font-style:normal;font-size:14px;vertical-align:2px;margin-right:2px}
+.kp .pl strong{font-size:34px;line-height:.95}
+.kp .pl u{text-decoration:none;font:600 15px/1 Barlow,sans-serif;margin-right:5px;vertical-align:2px}
 .kp .s1 strong{color:var(--flag)}
-.kp em{display:block;font:600 13px/1.15 Barlow,sans-serif;font-style:normal;color:var(--ink);margin-top:2px;white-space:nowrap}
-.banner .warn{color:var(--warn);font-size:13px;margin-top:6px}
-.brow{display:flex;gap:6px;margin-top:6px}
-.banner .more{pointer-events:auto;background:var(--soft);border:1px solid var(--line);border-radius:9px;color:var(--mute);font:600 13px Barlow,sans-serif;padding:0 10px;min-height:36px;white-space:nowrap}
+.kp em{display:block;font:600 12.5px/1.15 Barlow,sans-serif;color:var(--ink);margin-top:2px;white-space:nowrap}
+.banner .warn{color:var(--warn);font-size:12.5px;line-height:1.25;margin-top:4px}
+.brow{display:flex;gap:6px;margin-top:5px}
+.banner .more{pointer-events:auto;background:var(--soft);border:1px solid var(--line);border-radius:9px;color:var(--mute);font:600 13px Barlow,sans-serif;padding:0 9px;height:30px;position:relative;white-space:nowrap}
 .banner .more::after{content:" \25BE"}.banner .more[aria-expanded=true]::after{content:" \25B4"}
 #det{border-top:1px solid var(--line);padding-top:6px}
-.kp .up strong,.kp .up .hc{color:var(--up)}.kp .dn strong,.kp .dn .hc{color:var(--dn)}
-.kp .up{border-color:rgba(255,122,102,.55);background:rgba(255,90,70,.10)}.kp .dn{border-color:rgba(108,182,255,.55);background:rgba(80,150,255,.10)}
-.kp .s1 em{white-space:normal}
-.fg{pointer-events:auto;display:flex;align-items:center;gap:6px;flex:1;min-height:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);text-align:left;font:600 14px/1.15 Barlow,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
+.kp .up strong{color:var(--up)}.kp .dn strong{color:var(--dn)}
+/* slim buttons, full-size touch area */
+.banner .more::before{content:"";position:absolute;inset:-5px -8px -9px -3px}
+.fg{pointer-events:auto;display:flex;align-items:center;gap:6px;flex:1;min-height:30px;padding:2px 9px;border-radius:9px;border:1px solid var(--line);background:var(--soft);text-align:left;font:600 14px/1.15 Barlow,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
 .fg b{font:700 19px/1 var(--num);color:var(--flag);display:inline}
 .fg::after{content:"\25BE";margin-left:auto;color:var(--mute)}.fg[aria-expanded=true]::after{content:"\25B4"}
 #fgd b{color:var(--flag);font-weight:700}
@@ -570,20 +571,20 @@ function drawResult(){
   $('bMain').textContent=cm<4?'Aim straight at the hole':`Aim ${cm} cm ${side} of the hole`;
   const rise=Math.round(result.rise*100);
   const onG=pt=>{const o=H().outline;let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const [xi,yi]=o[i],[xj,yj]=o[j];if((yi>pt[1])!=(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c};
-  let warn=!onG(P.ball)||!onG(P.hole)?`${!onG(P.ball)?'Ball':'Hole'} is off the green, so treat this read as rough. `:'';
+  let warn=!onG(P.ball)||!onG(P.hole)?`${!onG(P.ball)?'Ball':'Hole'} is off the green: rough read. `:'';
   if((H().nodata||[]).length){let hit=false;for(let i=0;i<=40&&!hit;i++){const t=i/40,x=P.ball[0]+(P.hole[0]-P.ball[0])*t,y=P.ball[1]+(P.hole[1]-P.ball[1])*t;hit=H().nodata.some(q=>inPoly(q,x,y))}
-    if(hit)warn+='This putt crosses a grey patch with no slope data, so treat this read as rough. '}
-  if(!result.holed)warn+='Too steep for the ball to stop at the hole on this line, so treat the aim as a rough guide. ';
+    if(hit)warn+='Crosses a grey patch with no slope data: rough read. '}
+  if(!result.holed)warn+='Too steep to stop at the hole: rough aim only. ';
   $('bWarn').textContent=warn;$('bWarn').hidden=!warn;
   const sd=Math.abs(result.side),gr=result.grade,ud=Math.abs(gr)<0.1?'':gr>0?'up':'dn';
   const hc=Math.abs(result.rise)>=1?(rise>0?'+':'\u2212')+(Math.abs(result.rise)).toFixed(1)+' m':Math.abs(rise)<2?'level':(rise>0?'+':'\u2212')+Math.abs(rise)+' cm';
-  $('kp').innerHTML=`<div class="s1" aria-label="Side slope"><strong>${sd.toFixed(1)}%</strong><em>${sd<0.1?'Straight':(result.side>0?'Breaking left to right':'Breaking right to left')}</em></div>`+
-    `<div class="${ud}"><strong><i>${ud==='up'?'\u25B2':ud==='dn'?'\u25BC':''}</i>${Math.abs(gr).toFixed(1)}%</strong><em>${ud?(ud==='up'?'Uphill':'Downhill'):'Level'}<br>plays ${result.flat.toFixed(1)} m</em></div>`+
-    `<div class="${ud}" aria-label="Distance"><strong>${result.dist.toFixed(1)} m</strong><em class="hc">${hc}</em></div>`;
+  $('kp').innerHTML=`<div class="pl ${ud}"><strong><u>Plays</u>${result.flat.toFixed(1)} m</strong><em>Actual ${result.dist.toFixed(1)} m, ${hc}</em></div>`+
+    `<div class="${ud}"><strong><i>${ud==='up'?'\u25B2':ud==='dn'?'\u25BC':''}</i>${Math.abs(gr).toFixed(1)}%</strong><em>${ud?(ud==='up'?'Uphill':'Downhill'):'Level'}</em></div>`+
+    `<div class="s1" aria-label="Side slope"><strong>${sd.toFixed(1)}%</strong><em>${sd<0.1?'Straight':(result.side>0?'Breaking left to right':'Breaking right to left')}</em></div>`;
   drawFingers();
   const dbl=Math.sign(result.s1)!==Math.sign(result.s2)&&Math.abs(result.s1)>=0.4&&Math.abs(result.s2)>=0.4;
   if(dbl){const L=v=>`high on the ${v>0?'left':'right'} (${Math.abs(v).toFixed(1)}%)`;$('bWarn').textContent=(warn?warn+' ':'')+`Double break: ${L(result.s1)} for the first half, then ${L(result.s2)}.`;$('bWarn').hidden=false}
-  $('bSub').textContent=`${result.dist.toFixed(1)} m putt · ${Math.abs(rise)<2?'level':(rise>0?`${rise} cm uphill`:`${-rise} cm downhill`)} · hit it like ${result.flat.toFixed(1)} m on the flat · Stimp ${stimp}${brk!==100?` · break ${brk}%`:''}`;
+  $('bSub').textContent=`Stimp ${stimp}${brk!==100?` · break ${brk}%`:''}`;
   // cup-width ruler: the hole in the middle, the aim point to scale
   const n=Math.max(3,Math.ceil(cups)+1),W=300,c=W/2,u=(W/2-14)/n,axr=c+(result.off>0?1:-1)*cups*u;
   let s='';for(let i=-n;i<=n;i++)s+=`<line x1="${c+i*u}" x2="${c+i*u}" y1="${i%5?20:16}" y2="28" stroke="var(--tick)" stroke-width="1.5"/>`;
