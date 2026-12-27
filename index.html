@@ -49,12 +49,12 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .content svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .map{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .view.drawn{background:#24492f}.view.drawn .content img{visibility:hidden}
-.key{position:absolute;left:10px;bottom:10px;pointer-events:none;background:rgba(11,26,18,.88);border:1px solid var(--line);border-radius:9px;padding:5px 8px 4px;font:600 12px/1 Barlow,sans-serif;color:var(--ink)}
+.key{position:absolute;left:10px;bottom:10px;pointer-events:none;background:rgba(11,26,18,.97);border:1px solid var(--line);border-radius:9px;padding:5px 8px 4px;font:600 12px/1 Barlow,sans-serif;color:var(--ink)}
 .key i{display:block;width:132px;height:9px;border-radius:3px;margin-bottom:4px}
 .key div{display:flex;justify-content:space-between}
 .view:not(.drawn) .map,.view:not(.drawn) .key{display:none}
 .mk{cursor:grab}
-.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.92);border:1px solid var(--line);border-radius:12px;padding:7px 8px;display:none;pointer-events:none}
+.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(11,26,18,.98);border:1px solid var(--line);border-radius:12px;padding:7px 8px;display:none;pointer-events:none}
 .banner.on{display:block}
 .banner #bMain{font:700 26px/1.05 "Barlow Condensed",sans-serif;color:var(--flag);display:block}
 .banner small{color:var(--mute);font-size:14px;display:block;margin-top:4px}
@@ -79,7 +79,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px max(14px,env(safe-ar
 .fg::after{content:"\25BE";margin-left:auto;color:var(--mute)}.fg[aria-expanded=true]::after{content:"\25B4"}
 #fgd b{color:var(--flag);font-weight:700}
 #fgd{font-size:14px;color:var(--ink);margin-top:6px;line-height:1.35}#fgd svg{display:block;width:100%;max-width:340px;height:auto;margin:4px 0}
-.rst{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(18,38,26,.88);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:none}
+.rst{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(18,38,26,.97);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:none}
 .rst svg{width:44px;height:44px;position:absolute;inset:-1px;transform:rotate(-90deg)}
 .rst span{font-size:18px;line-height:1}
 button{transition:transform .08s,filter .08s}
@@ -92,7 +92,7 @@ button:active{transform:scale(.95);filter:brightness(1.3)}
 .lp.on{display:flex}
 .lp button{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;white-space:nowrap}
 .side{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
-.side button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(18,38,26,.88);font-size:20px;cursor:pointer}
+.side button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(18,38,26,.97);font-size:20px;cursor:pointer}
 .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 52px;gap:8px;padding:8px max(10px,env(safe-area-inset-left,0px)) 6px max(10px,env(safe-area-inset-right,0px));background:var(--panel);border-top:1px solid var(--line)}
 .act{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;line-height:1.05;text-align:left;padding:0 8px}
 .act em{font:700 22px/1 "Barlow Condensed",sans-serif;font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
@@ -351,9 +351,8 @@ function gridOf(h,S,m){
   const g=.9144*h.k*m,o=h.outline,F=field(h),N=[],ni=Math.ceil(S.w/2/g),nj=Math.ceil(S.h/2/g);
   for(let j=-nj;j<=nj;j++)for(let i=-ni;i<=ni;i++){const x=S.cx+i*g,y=S.cy+j*g;if(!inPoly(o,x,y))continue;
     const d=edgeDist(o,x,y)/h.k;if(d<.8||(h.nodata||[]).some(q=>inPoly(q,x,y)||edgeDist(q,x,y)<g*.35))continue;
-    const s=slopeAt(F,x,y),v=Math.hypot(s[0],s[1]);const q=j&1?-1:(((i+(j&2))%4)+4)%4;
-    // side: a sideways arrow next to a number is drawn shorter and a touch further away, so the two never run together
-    N.push({x,y,ux:v?s[0]/v:0,uy:v?s[1]/v:0,v,num:q===0&&d>.95,side:v&&Math.abs(s[0]/v)>.7?(q===1?1:q===3?-1:0):0})}
+    const s=slopeAt(F,x,y),v=Math.hypot(s[0],s[1]);
+    N.push({x,y,ux:v?s[0]/v:0,uy:v?s[1]/v:0,v,i,j,d})}
   return S.grid[m]=N;
 }
 let mapQ=0;const queueMap=()=>{if(!mapQ)mapQ=requestAnimationFrame(()=>{mapQ=0;drawMap()})};
@@ -371,15 +370,25 @@ function drawMap(){
   for(const g of S.gaps){c.save();c.clip(g);c.fillStyle='#8d948f';c.fillRect(S.x0,S.y0,S.w,S.h);c.strokeStyle='#6d746f';c.lineWidth=3/z;c.beginPath();for(let q=-S.h;q<S.w;q+=11/z){c.moveTo(S.x0+q,S.y0+S.h);c.lineTo(S.x0+q+S.h,S.y0)}c.stroke();c.restore()}
   c.restore();c.strokeStyle='#fff';c.lineWidth=2/z;c.stroke(S.path);
   // the source has an arrow every 3 ft (m=1): show all of them where they fit, and fill in between when zoomed. Around the green stays sparser.
-  const u=.9144*h.k*z,fit=(M,px)=>M.find(q=>u*q>=px)||6,m=fit([.5,.6,.75,.85,1,1.2,1.4,1.6,2,3,4,6],11.8*Math.min(2,Math.max(1,T.s)**.55)),g=u*m,L=Math.min(15,g*.41),fs=Math.max(11.5,Math.min(19,g*.62)),lw=Math.max(1.5,Math.min(3.2,L*.21)),hd=Math.max(2.9,Math.min(6.4,L*.46));
+  const u=.9144*h.k*z,fit=(M,px)=>M.find(q=>u*q>=px)||6,m=fit([.5,.6,.75,.85,1,1.2,1.4,1.6,2,3,4,6],11.8*Math.min(2,Math.max(1,T.s)**.55)),g=u*m,L=Math.min(15,g*.41),lw=Math.max(1.5,Math.min(3.2,L*.21)),hd=Math.max(2.9,Math.min(6.4,L*.46));
   const ma=fit([.5,.75,1,1.5,2,3,4,6],17.5*Math.min(2.2,T.s**.7)),La=Math.min(17,u*ma*.38);
-  c.setTransform(dpr,0,0,dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.font=`700 ${fs}px "Barlow Condensed",sans-serif`;c.lineCap='butt';
+  c.setTransform(dpr,0,0,dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.lineCap='butt';
   if(A){c.fillStyle=c.strokeStyle='rgba(255,255,255,.8)';for(const n of aroundGrid(h,A,S,ma)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x>-20&&y>-20&&x<W+20&&y<V+20)arrow(c,x,y,n.ux,n.uy,La*.85,Math.max(1.45,Math.min(3,La*.18)),Math.max(2.8,Math.min(6.3,La*.4)))}}
-  for(const n of gridOf(h,S,m)){const x=n.x*z+T.x,y=n.y*z+T.y;if(x<-20||y<-20||x>W+20||y>V+20)continue;
+  // slope numbers: dark on a white tag so they stand out in sunlight; the arrows either side move over to make room
+  const per=g>=18?4:6,fn=Math.max(14.5,Math.min(18,g*.75)),cw=fn*1.32+4,ch=fn*.98,tag=[],all=gridOf(h,S,m),nums=new Set(),hits=(q,n,r)=>Math.abs(q[0]-n.x)*z<cw/2+r&&Math.abs(q[1]-n.y)*z<ch/2+r;
+  // no half-covered numbers: leave out a tag that touches a pin, the aim marker, the tapped spot or the putt line
+  const pp=Object.values(pins[K(h.n)]||{}).filter(Array.isArray),line=result?result.sim.path.map(q=>[q[0]*h.k,q[1]*h.k]):[];if(result)pp.push(result.aim.map(q=>q*h.k));if(spot)pp.push(spot);
+  const near=n=>pp.some(q=>hits(q,n,11))||line.some(q=>hits(q,n,3));
+  for(const n of all)if(!(n.j&1)&&(n.i+(n.j&2?per/2:0))%per===0&&n.d*h.k*z>cw*.5+2&&!near(n))nums.add(n.i+','+n.j);
+  for(const n of all){let x=n.x*z+T.x;const y=n.y*z+T.y;if(x<-20||y<-20||x>W+20||y>V+20)continue;
+    if(nums.has(n.i+','+n.j)){tag.push([x,y,n.v]);continue}
     c.fillStyle=c.strokeStyle=n.v>4.3?'#fff':'#16241a';
-    if(n.num){c.fillText(n.v.toFixed(1),x,y+.5);continue}
-    if(n.v<.15){c.beginPath();c.arc(x,y,2.2,0,7);c.fill();continue}
-    n.side?arrow(c,x+n.side*g*.09,y,n.ux,n.uy,L*.8,lw,hd*.92):arrow(c,x,y,n.ux,n.uy,L,lw,hd)}
+    const side=nums.has((n.i-1)+','+n.j)?1:nums.has((n.i+1)+','+n.j)?-1:0;
+    if(n.v<.15){c.beginPath();c.arc(x+side*Math.max(0,cw/2+4-g),y,2.2,0,7);c.fill();continue}
+    let l=L,hh=hd;if(side){const need=()=>cw/2+1.2+Math.max(Math.abs(n.ux)*l,Math.abs(n.uy)*hh)-g;if(need()>g*.3){l=L*.72;hh=hd*.88}x+=side*Math.max(0,need())}
+    arrow(c,x,y,n.ux,n.uy,l,lw,hh)}
+  c.font=`700 ${fn}px "Barlow Condensed",sans-serif`;
+  for(const [x,y,v] of tag){c.fillStyle='#fff';c.strokeStyle='rgba(15,28,20,.55)';c.lineWidth=1;c.beginPath();c.roundRect?c.roundRect(x-cw/2,y-ch/2,cw,ch,3.5):c.rect(x-cw/2,y-ch/2,cw,ch);c.fill();c.stroke();c.fillStyle='#0b1a12';c.fillText(v.toFixed(1),x,y+.7)}
   if(!result)depthScale(h,S,c,z,W,V);
 }
 // metres on from the front edge, along the approach: with the Front distance this gives the carry to any part of the green
@@ -451,7 +460,7 @@ const NS='http://www.w3.org/2000/svg';
 function sizeMarkers(){if(!base.w)return;document.querySelectorAll('[data-sc]').forEach(el=>{const sc=IW/base.w/T.s;el.setAttribute('transform',`translate(${el.dataset.x},${el.dataset.y}) scale(${sc})`)});
   const pw=3.2*IW/base.w/T.s;document.querySelectorAll('.pw').forEach(p=>p.setAttribute('stroke-width',pw*(+p.dataset.w||1)))}
 function marker(g,kind,x,y,html){g.innerHTML=`<g data-sc data-x="${x}" data-y="${y}" data-drag="${kind}" class="mk">${html}</g>`;sizeMarkers()}
-function drawPins(){
+function drawPins(){queueMap();
   const p=pins[K(H().n)]||{};
   if(p.hole)marker($('gHole'),'hole',p.hole[0],p.hole[1],result?`<circle r="22" fill="transparent"/><circle r="6" fill="#000" stroke="#ffd23f" stroke-width="2.5"/>`:`<circle r="32" fill="transparent"/><circle r="7" fill="#000" stroke="#fff" stroke-width="2.5"/><path d="M0 -4V-46" stroke="#fff" stroke-width="3"/><path d="M1 -46L26 -38L1 -30Z" fill="#ffd23f" stroke="#13170d" stroke-width="1.5"/>`);else $('gHole').innerHTML='';
   if(p.ball)marker($('gBall'),'ball',p.ball[0],p.ball[1],`<circle r="32" fill="transparent"/><circle r="8" fill="#fff" stroke="#13170d" stroke-width="2.5"/>`);else $('gBall').innerHTML='';
@@ -516,7 +525,7 @@ function groundAt(h,p){
   const v=Math.hypot(...s);if(v<.05)return {t:'Off green'};
   return {t:inPoly(h.outline,...p)?v.toFixed(1)+'%':v>=5.8?'6%+':'about '+Math.round(v)+'%',a:Math.atan2(s[1],s[0])*180/Math.PI};
 }
-function drawSpot(){
+function drawSpot(){queueMap();
   const g=$('gSpot');if(!spot||!DATA){g.innerHTML='';return}
   const h=H(),d=carryTo(h,spot),q=groundAt(h,spot),front=(Math.max(...h.outline.map(p=>p[1]))-spot[1])/h.k;
   const big=d==null?`${Math.abs(front).toFixed(0)} m`:d<20?d.toFixed(1)+' m':Math.round(d)+' m';
