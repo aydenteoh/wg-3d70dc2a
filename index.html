@@ -704,7 +704,7 @@ function drawFingers(){
   b.addEventListener('pointerup',e=>{e.stopPropagation();if(!done&&t0)toast('Hold to clear the hole and ball pins');stop()});
   b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointermove',e=>e.stopPropagation());
 }
-function clearPins(){delete pins[K(H().n)];store.set('pins',pins);result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));drawPins();drawResult();toast('Hole and ball pins cleared')}
+function clearPins(){delete pins[K(H().n)];store.set('pins',pins);result=null;arming=null;document.querySelectorAll('.act').forEach(b=>b.classList.remove('arm'));T.s=1;apply();drawPins();drawResult();toast('Hole and ball pins cleared')}
 function placeRst(){const b=$('rst'),p=pins[K(H().n)];b.hidden=!(p&&(p.hole||p.ball));const bn=$('banner');b.style.top=(bn.classList.contains('on')?bn.offsetHeight+18:10)+'px'}
 // every button gives a quick flash so you can tell it registered
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='rst')return;b.classList.remove('blink');void b.offsetWidth;b.classList.add('blink');navigator.vibrate?.(8)},true);
